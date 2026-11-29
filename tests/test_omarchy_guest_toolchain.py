@@ -54,9 +54,12 @@ def test_guest_targets_are_managed_only_on_the_try_omarchy_guest():
     assert CHROME <= managed(profile("omarchy-try", "linux", "amd64"))
     assert {"bootstrap-gcloud.sh"} <= managed(profile("mac-mini", "darwin", "arm64"))  # The macOS bootstrap stays.
     assert ".local/bin/gcloud" not in managed(profile("mac-mini", "darwin", "arm64"))  # macOS selects it by PATH.
+    # HOST-SDK-LINUX-001: the hook reaches every Omarchy Linux role and architecture;
+    # the symlink stays on the guest ARM64 profile and macOS selects the SDK by PATH.
     for other in (profile("omarchy-try", "linux", "amd64"), profile("omarchy", "linux", "arm64"),
                   profile("omarchy", "linux", "amd64")):
-        assert not GCLOUD & managed(other), other["machine_type"]
+        assert {"bootstrap-gcloud.sh"} <= managed(other), other["machine_type"]
+        assert ".local/bin/gcloud" not in managed(other), other["machine_type"]
     for other in (profile("omarchy", "linux", "arm64"), profile("omarchy", "linux", "amd64"),
                   profile("mac-mini", "darwin", "arm64"), profile("macbook", "darwin", "arm64")):
         assert not CHROME & managed(other), other["machine_type"]

@@ -4,11 +4,14 @@ set -eu
 platform="$(uname -s):$(uname -m)"
 case "$platform" in
     Darwin:arm64)
-        artifact=588.0.0-darwin-arm
-        expected=0f580f1323d0465b11d1d7c506e701c27729e9c5ea0e1d0f855a4dc3e665db89 ;;
+        artifact=594.0.1-darwin-arm
+        expected=2e51f02d41d0d5f405e64f4db55f75dbc71de0c92ee4172c67a3d418427775a1 ;;
     Linux:aarch64)
         artifact=594.0.1-linux-arm
         expected=ab9d36381e5e1de6efb4969ffa71d5c9b4765b7d4a534542dcb0360c062fbbe6 ;;
+    Linux:x86_64)
+        artifact=594.0.1-linux-x86_64
+        expected=8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d ;;
     *) exit 0 ;;
 esac
 
@@ -43,7 +46,7 @@ curl -q --fail --location --silent --show-error --output "$stage/sdk.tar.gz" \
      "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$artifact.tar.gz"
 case "$platform" in
     Darwin:arm64) actual=$(shasum -a 256 "$stage/sdk.tar.gz") ;;
-    Linux:aarch64) actual=$(sha256sum "$stage/sdk.tar.gz") ;;
+    Linux:*) actual=$(sha256sum "$stage/sdk.tar.gz") ;;
 esac
 [ "${actual%% *}" = "$expected" ] || {
     echo "Google SDK archive checksum mismatch; retained $stage" >&2
@@ -64,7 +67,7 @@ if [ "$platform" = Darwin:arm64 ]; then
         --path-update=false --command-completion=false --install-python=false >"$stage/install.log" 2>&1
     isolated "CLOUDSDK_PYTHON=$python" "$stage/google-cloud-sdk/bin/gcloud" version >"$stage/version.log" 2>&1
 else
-    # The standalone ARM64 archive includes Python and needs no installer.
+    # The standalone Linux archives include Python and need no installer.
     isolated "$stage/google-cloud-sdk/bin/gcloud" version >"$stage/version.log" 2>&1
 fi
 if [ -e "$sdk" ] || [ -L "$sdk" ]; then

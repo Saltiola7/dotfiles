@@ -158,6 +158,7 @@ apply-omarchy-theme.sh
 .local/state/omarchy/indicators/*
 !.local/state/omarchy/indicators/stay-awake
 !setup-shell-tooling.sh
+!bootstrap-gcloud.sh
 !.config/atuin/config.toml
 .config/atuin/*
 !.config/atuin/
@@ -535,7 +536,6 @@ install-nerd-fonts.sh
 # A separate VM role: never inherit HP hardware/services or host/private state.
 *
 {{ if and (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64") }}
-!bootstrap-gcloud.sh
 !.local/bin/gcloud
 {{ end }}
 !.config/chrome-flags.conf
@@ -683,6 +683,7 @@ install-nerd-fonts.sh
 !configure-desktop-startup.sh
 !start-omarchy-deskflow.sh
 !setup-blackarch.sh
+!bootstrap-gcloud.sh
 !setup-shell-tooling.sh
 !.config/atuin/config.toml
 .config/atuin/*
