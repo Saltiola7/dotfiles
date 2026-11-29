@@ -1,5 +1,24 @@
 # Changes
 
+## FORGEJO-GUARD-001 — 2026-11-29
+
+Added the maintained exact-base receive guard and its owner-only harness
+`pi-forgejo-guard` (plan, install, uninstall, health, grant) as source only.
+Installation is preview-first: `plan` writes nothing, `install` requires the
+operator-approved plan digest and recomputes it before writing, then creates
+only a two-line `pre-receive.d` wrapper and private owner-only state outside the
+repository. The repository path comes from Forgejo's configuration, generated
+hooks are recorded and never modified, removal retains the state directory as
+evidence, and grants are validated and created exactly once. No administrator
+privilege, credential, network or dependency is involved. Chezmoi manages the
+guard and the harness only on the profile that manages the other Forgejo files.
+Regression tests use a synthetic Forgejo tree and cover refusals, file modes,
+wrapper bytes, failure before and after activation, drift, grant validation and
+removal. No guard is installed on a real repository; installation and dispatch
+verification remain under the enrollment approval. Intended delivery: checked
+dotfiles PR/merge; actual commits, final checks and deployment receipt retained
+in private cycle evidence.
+
 ## PI-FORGEJO-001 — 2026-10-13
 
 Declared and deployed signature/checksum-pinned Forgejo 15.0.10 LTS ARM64 with
