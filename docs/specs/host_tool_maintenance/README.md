@@ -50,6 +50,9 @@ launcher guards, remove Colima hooks or activate guests. Those remain later work
 | Shell initializes repeatedly | PATH is evaluated | Effective SDK selection remains stable; no network or installer runs |
 | Managed AI guards and external state | SDK PATH changes | Existing OpenCode/Codex guards and state variables retain their behavior |
 | Linux/guest overlay | Configuration renders | No new macOS SDK activation is introduced |
+| Omarchy Try ARM64 guest | `bootstrap-gcloud.sh` | gcloud resolves to the checksum-pinned versioned Linux ARM archive under HOME/google-cloud-sdk through `~/.local/bin/gcloud`; no sudo, package refresh or system update |
+| Omarchy Try guest | chezmoi applies | `chrome-flags.conf` gains `--force-renderer-accessibility=complete` once, and the session exports `GNOME_ACCESSIBILITY=1`; Chrome then registers with Linux accessibility when it starts |
+| Omarchy Try guest | The flag is already present, or another machine role applies | The flags file and the session environment are left unchanged |
 
 Use native PATH assignment guarded by executable presence. Avoid adding aliases,
 functions, wrappers or installing dependencies. Do not source the full interactive

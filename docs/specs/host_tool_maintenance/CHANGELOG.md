@@ -1,5 +1,18 @@
 # Host maintenance changelog
 
+## 2026-11-29 — OMARCHY-GUEST-TOOLCHAIN-001
+
+- Personal source includes the Try Omarchy guest for one explicit slice. gcloud
+  comes from the checksum-pinned Linux ARM archive under `~/google-cloud-sdk`,
+  linked at `~/.local/bin/gcloud`: no sudo, package refresh or system update.
+- Chrome registers with Linux accessibility on that guest. chezmoi appends
+  `--force-renderer-accessibility=complete` to `chrome-flags.conf` once, and the
+  session exports `GNOME_ACCESSIBILITY=1`. Both were measured necessary on the
+  guest; the flag alone was not enough. Other machine roles and macOS are
+  unchanged.
+- pytest covers the modifier's idempotence, the session file and the managed
+  target set on six profiles. Deployed on the Try Omarchy guest.
+
 ## 2026-11-26 — HP-VIRTUALIZATION-001
 
 - Personal source declares the KVM/libvirt stack for the HP ENVY 13 through a
