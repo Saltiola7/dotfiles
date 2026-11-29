@@ -76,6 +76,9 @@ TARGETS = {
     ".local/lib/omarchy-apps/recipes/icaclient/ctxusbd.service",
     ".local/lib/omarchy-apps/recipes/icaclient/wfica.sh",
     ".local/lib/omarchy-apps/recipes/icaclient/wfica_assoc.sh",
+    # Guest toolchain: gcloud from the versioned ARM archive, Chrome accessibility.
+    "bootstrap-gcloud.sh", ".local/bin/gcloud",
+    ".config/chrome-flags.conf", ".config/uwsm/env.d/95-browser-accessibility",
 }
 
 
