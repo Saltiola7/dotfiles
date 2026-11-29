@@ -1,0 +1,567 @@
+#!/usr/bin/env python3
+"""Owner-only exact-base receive guard harness for one Forgejo repository; never print credentials."""
+import argparse
+import configparser
+import hashlib
+import hmac
+import json
+import os
+import platform
+import re
+import shlex
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import suppress
+from dataclasses import dataclass
+from pathlib import Path
+
+GIT = "/usr/bin/git"
+INTERPRETER = "/usr/bin/python3"
+GUARD = Path(".local/lib/homelab-git-hosting/forgejo-receive-guard.py")
+HOOK_NAME = "zz-dbsctr-exact-base-guard"
+HOOK_MODE = 0o700
+PRIVATE_DIR = 0o700
+PRIVATE_FILE = 0o600
+PROTECTED_REF = "refs/heads/main"
+GENERATED_HOOKS = ("hooks/pre-receive", "hooks/pre-receive.d/gitea")
+PLAN_FIELDS = frozenset(("actor_id", "config_sha256", "generated_hooks", "guard_path", "guard_sha256",
+                         "hook_mode", "hook_path", "interpreter_path", "owner_uid", "protected_ref",
+                         "repository_id", "repository_path", "state_dir"))
+GRANT_FIELDS = frozenset(("schema_version", "repository_id", "ref", "base", "head", "tested_tree",
+                          "actor_id", "pull_request_id", "activation_id", "expires_at"))
+GRANT_LIMIT = 16 * 1024
+GRANT_CEILING = 86400
+EVENT_LOG_MAX_BYTES = 262144
+READ_LIMIT = 262144
+SLUG = r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}"
+OBJECT_ID = re.compile(r"[0-9a-f]{40}")
+DIGEST = re.compile(r"[0-9a-f]{64}")
+
+
+class Refusal(ValueError):
+    """A fixed, bounded reason. Never an operating-system, configuration or child-process message."""
+
+
+class Incomplete(RuntimeError):
+    """The wrapper is linked, or private state remains, and the report names exactly what exists."""
+
+    def __init__(self, reason: str, report: dict) -> None:
+        super().__init__(reason)
+        self.report = report
+
+
+@dataclass(frozen=True)
+class Scope:
+    """One repository, one owner and every path this harness may read or write."""
+
+    repository: str
+    uid: int
+    git: str
+    interpreter: str
+    home: Path
+    repository_path: Path
+    hooks_dir: Path
+    hook_path: Path
+    state_dir: Path
+    guard_path: Path
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical(value) -> str:
+    """Deterministic JSON: sorted keys and no insignificant whitespace."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+
+def json_bytes(value) -> bytes:
+    return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+
+
+def ordinary(path: Path) -> None:
+    """Refuse any symbolic link in a path, as pi-forgejo-setup does."""
+    for candidate in (path, *path.parents):
+        if candidate.is_symlink():
+            raise Refusal("a Forgejo path is a symbolic link")
+
+
+def lstat(path: Path, role: str) -> os.stat_result:
+    try:
+        return path.lstat()
+    except FileNotFoundError:
+        raise Refusal(f"{role} is missing") from None
+
+
+def require_owner(info: os.stat_result, uid: int, role: str, mode: int | None = None, private: bool = False) -> None:
+    if info.st_uid != uid:
+        raise Refusal(f"the uid differs from the owner of {role}")
+    if mode is not None and stat.S_IMODE(info.st_mode) != mode:
+        raise Refusal(f"{role} does not have mode {mode:04o}")
+    if info.st_mode & (0o077 if private else 0o022):
+        raise Refusal(f"{role} is accessible by group or others" if private else f"{role} is writable by group or others")
+
+
+def directory(path: Path, uid: int, role: str, private: bool = False) -> os.stat_result:
+    """Require an existing directory of uid that group or others cannot write, or even read when private."""
+    ordinary(path)
+    info = lstat(path, role)
+    if not stat.S_ISDIR(info.st_mode):
+        raise Refusal(f"{role} is not a directory")
+    require_owner(info, uid, role, private=private)
+    return info
+
+
+def read_file(path: Path, uid: int, role: str, mode: int | None = None, private: bool = False) -> tuple[bytes, os.stat_result]:
+    """Read one bounded owner-owned regular file, never through a final symbolic link."""
+    ordinary(path)
+    lstat(path, role)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise Refusal(f"{role} is not a regular file")
+        require_owner(info, uid, role, mode, private)
+        data = stream.read(READ_LIMIT + 1)
+    if len(data) > READ_LIMIT:
+        raise Refusal(f"{role} exceeds the read bound")
+    return data, info
+
+
+def private_write(path: Path, data: bytes) -> None:
+    """Create one owner-only file exclusively, as pi-forgejo-setup does, and flush it to disk.
+
+    A failed write leaves no file behind: an incomplete file must never hold the final name.
+    """
+    ordinary(path)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, PRIVATE_FILE)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except BaseException:
+        with suppress(OSError):
+            os.unlink(path)
+        raise
+
+
+def sync_directory(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def repository_root(config: Path, uid: int) -> str:
+    """Read [repository] ROOT from Forgejo's private configuration; nothing else leaves this function."""
+    data, _ = read_file(config, uid, "the Forgejo configuration", private=True)
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        parser.read_string(data.decode("utf-8"))
+        value = parser.get("repository", "ROOT").strip()
+    except (UnicodeDecodeError, configparser.Error):
+        raise Refusal("the Forgejo configuration does not declare [repository] ROOT") from None
+    if not value:
+        raise Refusal("the Forgejo configuration does not declare [repository] ROOT")
+    return value
+
+
+def bind(repository: str, home: Path | None = None, uid: int | None = None, git_executable: str = GIT,
+         interpreter: str = INTERPRETER) -> Scope:
+    """Bind one repository to the installed Forgejo layout, refusing unsafe identities and paths."""
+    if platform.system() != "Linux":
+        raise Refusal("Linux is required")
+    if uid is None:
+        uid = os.getuid()
+    if uid == 0:
+        raise Refusal("root is not permitted; run as the Forgejo owner")
+    if not re.fullmatch(rf"{SLUG}/{SLUG}", repository):
+        raise Refusal("the repository must be owner/name")
+    owner, name = repository.split("/")
+    home = Path.home() if home is None else Path(home)
+    if not home.is_absolute():
+        raise Refusal("the home directory must be an absolute path")
+    root = home / ".local/share/forgejo"
+    private = root / "private"
+    for path in (home, root, private):
+        ordinary(path)
+    directory(home, uid, "the home directory")
+    directory(root, uid, "the Forgejo data root")
+    directory(private, uid, "the private Forgejo directory", private=True)
+    repositories = Path(repository_root(private / "app.ini", uid))
+    if not repositories.is_absolute():
+        raise Refusal("the repository root must be an absolute path")
+    repository_path = repositories / owner / f"{name}.git"
+    hooks = repository_path / "hooks"
+    state = private / "dbsctr-guard" / owner / name
+    scope = Scope(repository=repository, uid=uid, git=git_executable, interpreter=interpreter, home=home,
+                  repository_path=repository_path, hooks_dir=hooks,
+                  hook_path=hooks / "pre-receive.d" / HOOK_NAME, state_dir=state, guard_path=home / GUARD)
+    for path in (repositories, repository_path, hooks, hooks / "pre-receive.d", scope.hook_path,
+                 state.parents[1], state.parent, state, scope.guard_path):
+        ordinary(path)
+    return scope
+
+
+def chain(scope: Scope) -> None:
+    """Require the repository and the directories that hold its hook chain."""
+    directory(scope.repository_path.parents[1], scope.uid, "the repository root")
+    directory(scope.repository_path.parent, scope.uid, "the repository owner directory")
+    directory(scope.repository_path, scope.uid, "the repository")
+    directory(scope.hooks_dir, scope.uid, "the hooks directory")
+    directory(scope.hooks_dir / "pre-receive.d", scope.uid, "the hook chain directory")
+
+
+def query(scope: Scope, *arguments: str, xdg: str | None = None) -> subprocess.CompletedProcess:
+    """Run one read-only Git query with the owner's home but none of the caller's Git variables."""
+    environment = {"HOME": str(scope.home), "PATH": "/usr/bin:/bin", "LC_ALL": "C",
+                   "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
+    if xdg:
+        environment["XDG_CONFIG_HOME"] = xdg
+    try:
+        return subprocess.run([scope.git, "--git-dir", str(scope.repository_path), *arguments], env=environment,
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=10, check=False)
+    except subprocess.TimeoutExpired:
+        raise Refusal("Git did not answer in time") from None
+    except OSError:
+        raise Refusal("the Git executable could not be run") from None
+
+
+def refuse_hooks_path_override(scope: Scope) -> None:
+    """Refuse a core.hooksPath from any scope: system, both global locations, local or worktree."""
+    views = [None]
+    inherited = os.environ.get("XDG_CONFIG_HOME")
+    if inherited and Path(inherited) != scope.home / ".config":
+        views.append(inherited)
+    for view in views:
+        result = query(scope, "config", "--get", "core.hooksPath", xdg=view)
+        if result.returncode == 0:
+            raise Refusal("core.hooksPath is set for the repository")
+        if result.returncode != 1:
+            raise Refusal("Git could not read the repository configuration")
+
+
+def generated_hooks(scope: Scope) -> list[dict]:
+    """Record path, mode and digest of the generated hooks; they are never written."""
+    hooks = []
+    for name in GENERATED_HOOKS:
+        path = scope.repository_path / name
+        data, info = read_file(path, scope.uid, f"generated hook {name}")
+        hooks.append({"mode": f"{stat.S_IMODE(info.st_mode):04o}", "path": str(path), "sha256": digest(data)})
+    return hooks
+
+
+def config_bytes(scope: Scope, repository_id: int, actor_id: int) -> bytes:
+    return json_bytes({"schema_version": 1, "repository_id": repository_id, "actor_id": actor_id,
+                       "repository_path": str(scope.repository_path), "protected_ref": PROTECTED_REF,
+                       "git_executable": scope.git, "event_log_max_bytes": EVENT_LOG_MAX_BYTES})
+
+
+def wrapper_bytes(interpreter: str, guard_path: str, state_dir: str) -> bytes:
+    """Exactly two lines: the shell and one exec of the managed guard."""
+    return ("#!/bin/sh\nexec " + shlex.join([interpreter, "-I", "-B", guard_path, state_dir]) + "\n").encode()
+
+
+def plan(scope: Scope, repository_id: int, actor_id: int) -> dict:
+    """Describe the installation exactly. Write nothing."""
+    chain(scope)
+    if query(scope, "rev-parse", "--is-bare-repository").stdout.strip() != b"true":
+        raise Refusal("the repository path is not a bare repository")
+    refuse_hooks_path_override(scope)
+    if query(scope, "show-ref", "--verify", "--quiet", PROTECTED_REF).returncode != 0:
+        raise Refusal("the protected ref is missing from the repository")
+    hooks = generated_hooks(scope)
+    if os.path.lexists(scope.hook_path):
+        raise Refusal("the hook destination already exists")
+    if os.path.lexists(scope.state_dir):
+        raise Refusal("the state directory already exists")
+    guard, _ = read_file(scope.guard_path, scope.uid, "the guard file")
+    if not Path(scope.interpreter).is_file():
+        raise Refusal("the interpreter is missing")
+    value = {"actor_id": actor_id, "config_sha256": digest(config_bytes(scope, repository_id, actor_id)),
+             "generated_hooks": hooks, "guard_path": str(scope.guard_path), "guard_sha256": digest(guard),
+             "hook_mode": f"{HOOK_MODE:04o}", "hook_path": str(scope.hook_path),
+             "interpreter_path": scope.interpreter, "owner_uid": scope.uid, "protected_ref": PROTECTED_REF,
+             "repository_id": repository_id, "repository_path": str(scope.repository_path),
+             "state_dir": str(scope.state_dir)}
+    return {**value, "plan_sha256": digest(canonical(value).encode())}
+
+
+def well_formed(stored) -> bool:
+    """Whether a stored plan has exactly the plan's fields with the plan's types."""
+    if type(stored) is not dict or set(stored) != PLAN_FIELDS | {"plan_sha256"}:
+        return False
+    hooks = stored["generated_hooks"]
+    texts = PLAN_FIELDS - {"actor_id", "generated_hooks", "owner_uid", "repository_id"}
+    return (all(type(stored[field]) is str for field in texts | {"plan_sha256"})
+            and all(type(stored[field]) is int for field in ("actor_id", "owner_uid", "repository_id"))
+            and type(hooks) is list
+            and all(type(hook) is dict and set(hook) == {"mode", "path", "sha256"}
+                    and all(type(value) is str for value in hook.values()) for hook in hooks))
+
+
+def installed(scope: Scope) -> dict:
+    """Return the installation receipt after proving it is intact and describes this exact installation."""
+    for path, role in ((scope.state_dir.parents[1], "the guard state root"), (scope.state_dir.parent, "the guard owner directory"),
+                       (scope.state_dir, "the guard state directory"), (scope.state_dir / "grants", "the grants directory")):
+        directory(path, scope.uid, role, private=True)
+    raw, _ = read_file(scope.state_dir / "installation.json", scope.uid, "the installation receipt", mode=PRIVATE_FILE)
+    try:
+        receipt = json.loads(raw)
+    except ValueError:
+        raise Refusal("the installation receipt is not valid JSON") from None
+    stored = receipt.get("plan") if type(receipt) is dict else None
+    if (type(receipt) is not dict or set(receipt) != {"dispatch_verified", "plan"}
+            or type(receipt["dispatch_verified"]) is not bool or not well_formed(stored)
+            or stored["plan_sha256"] != digest(canonical({key: value for key, value in stored.items() if key != "plan_sha256"}).encode())):
+        raise Refusal("the installation receipt is inconsistent")
+    if (stored["hook_path"] != str(scope.hook_path) or stored["state_dir"] != str(scope.state_dir)
+            or stored["guard_path"] != str(scope.guard_path) or stored["repository_path"] != str(scope.repository_path)
+            or stored["owner_uid"] != scope.uid):
+        raise Refusal("the installation receipt describes a different installation")
+    return receipt
+
+
+def stage_wrapper(scope: Scope, data: bytes) -> Path:
+    """Write the wrapper beside, never inside, the chain directory so the dispatcher cannot see it."""
+    directory(scope.hooks_dir, scope.uid, "the hooks directory")
+    fd, name = tempfile.mkstemp(prefix=f".{HOOK_NAME}.", dir=scope.hooks_dir)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+            os.fchmod(stream.fileno(), HOOK_MODE)
+    except BaseException:
+        os.unlink(name)
+        raise
+    return Path(name)
+
+
+def ensure_private_directory(path: Path, uid: int, role: str, created: list) -> None:
+    """Create one owner-only directory level, or require an existing one to be owner-only."""
+    if not os.path.lexists(path):
+        os.mkdir(path, PRIVATE_DIR)
+        created.append(path)
+    directory(path, uid, role, private=True)
+
+
+def discard(created: list) -> None:
+    """Before activation only: remove, newest first and only while empty, what this run created."""
+    for path in reversed(created):
+        if stat.S_ISDIR(path.lstat().st_mode):
+            os.rmdir(path)
+        else:
+            os.unlink(path)
+
+
+def report(scope: Scope, reason: str, staging: Path | None) -> dict:
+    """Name exactly what exists so that reconciliation can stay read-only."""
+    def present(path: Path) -> bool:
+        return os.path.lexists(path)
+    return {"config": present(scope.state_dir / "config.json"), "grants": present(scope.state_dir / "grants"),
+            "hook": present(scope.hook_path), "hook_path": str(scope.hook_path),
+            "receipt": present(scope.state_dir / "installation.json"), "reason": reason, "staging": bool(staging and present(staging)),
+            "state": present(scope.state_dir), "state_dir": str(scope.state_dir), "status": "incomplete"}
+
+
+def incomplete(reason: str, scope: Scope, staging: Path | None) -> Incomplete:
+    """The failure whose report names exactly what exists, carrying its own reason once."""
+    return Incomplete(reason, report(scope, reason, staging))
+
+
+def install(scope: Scope, repository_id: int, actor_id: int, approve: str) -> dict:
+    """Write the private state, then link the wrapper once. Never retry, and never roll back afterwards."""
+    current = plan(scope, repository_id, actor_id)
+    if not approve.isascii() or not hmac.compare_digest(approve, current["plan_sha256"]):
+        raise Refusal("the approval differs from the recomputed plan")
+    config = config_bytes(scope, repository_id, actor_id)
+    wrapper = wrapper_bytes(current["interpreter_path"], current["guard_path"], current["state_dir"])
+    receipt = {"dispatch_verified": False, "plan": current}
+    created: list = []
+    staging = None
+    try:
+        for path, role in ((scope.state_dir.parents[1], "the guard state root"), (scope.state_dir.parent, "the guard owner directory")):
+            ensure_private_directory(path, scope.uid, role, created)
+        os.mkdir(scope.state_dir, PRIVATE_DIR)
+        created.append(scope.state_dir)
+        private_write(scope.state_dir / "config.json", config)
+        created.append(scope.state_dir / "config.json")
+        os.mkdir(scope.state_dir / "grants", PRIVATE_DIR)
+        created.append(scope.state_dir / "grants")
+        sync_directory(scope.state_dir)
+        if (refuse_hooks_path_override(scope) or generated_hooks(scope) != current["generated_hooks"]
+                or digest(read_file(scope.guard_path, scope.uid, "the guard file")[0]) != current["guard_sha256"]
+                or os.path.lexists(scope.hook_path)):
+            raise Refusal("the repository changed between approval and activation")
+        staging = stage_wrapper(scope, wrapper)
+        created.append(staging)
+        os.link(staging, scope.hook_path, follow_symlinks=False)
+    except (Refusal, OSError) as error:
+        try:
+            discard(created)
+        except OSError:
+            raise incomplete("private state from an unactivated attempt remains", scope, staging) from None
+        raise Refusal(str(error) if isinstance(error, Refusal) else "the private state could not be prepared; nothing was activated") from None
+    try:
+        os.unlink(staging)
+        sync_directory(scope.hooks_dir)
+        sync_directory(scope.hooks_dir / "pre-receive.d")
+        linked, info = read_file(scope.hook_path, scope.uid, "the hook wrapper", mode=HOOK_MODE)
+        if linked != wrapper or info.st_nlink != 1:
+            raise Refusal("the hook wrapper does not read back as written")
+        private_write(scope.state_dir / "installation.json", json_bytes(receipt))
+        sync_directory(scope.state_dir)
+    except (Refusal, OSError) as error:
+        raise incomplete(str(error) if isinstance(error, Refusal) else "the activated installation could not be completed",
+                         scope, staging) from None
+    return receipt
+
+
+def uninstall(scope: Scope) -> dict:
+    """Remove only the wrapper, after proving it and the generated hooks match the receipt."""
+    chain(scope)
+    stored = installed(scope)["plan"]
+    linked, _ = read_file(scope.hook_path, scope.uid, "the hook wrapper", mode=HOOK_MODE)
+    if linked != wrapper_bytes(stored["interpreter_path"], stored["guard_path"], stored["state_dir"]):
+        raise Refusal("the hook wrapper differs from the installation receipt")
+    if generated_hooks(scope) != stored["generated_hooks"]:
+        raise Refusal("the generated hooks differ from the installation receipt")
+    retained = scope.state_dir.with_name(f"{scope.state_dir.name}.removed-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}")
+    if os.path.lexists(retained):
+        raise Refusal("the retained state directory already exists")
+    os.unlink(scope.hook_path)
+    sync_directory(scope.hooks_dir / "pre-receive.d")
+    try:
+        os.rename(scope.state_dir, retained)
+        sync_directory(scope.state_dir.parent)
+    except OSError:
+        raise incomplete("the wrapper is removed but the state directory was not retained", scope, None) from None
+    return {"status": "removed", "retained_state_dir": str(retained)}
+
+
+def health(scope: Scope) -> dict:
+    """Re-digest the guard, wrapper, configuration and generated hooks against the receipt. Write nothing."""
+    chain(scope)
+    stored = installed(scope)["plan"]
+
+    def matches(check) -> bool:
+        try:
+            return check()
+        except (Refusal, OSError):
+            return False
+
+    checks = {
+        "config": matches(lambda: digest(read_file(scope.state_dir / "config.json", scope.uid, "the guard configuration", mode=PRIVATE_FILE)[0]) == stored["config_sha256"]),
+        "generated_hooks": matches(lambda: generated_hooks(scope) == stored["generated_hooks"]),
+        "guard": matches(lambda: digest(read_file(scope.guard_path, scope.uid, "the guard file")[0]) == stored["guard_sha256"]),
+        "wrapper": matches(lambda: read_file(scope.hook_path, scope.uid, "the hook wrapper", mode=HOOK_MODE)[0] == wrapper_bytes(stored["interpreter_path"], stored["guard_path"], stored["state_dir"])),
+    }
+    return {"checks": checks, "status": "ok" if all(checks.values()) else "drift"}
+
+
+def unique(pairs: list) -> dict:
+    value = {}
+    for key, entry in pairs:
+        if key in value:
+            raise ValueError("duplicate key")
+        value[key] = entry
+    return value
+
+
+def constant(name: str) -> None:
+    raise ValueError("not a JSON value")
+
+
+def grant(scope: Scope, stream) -> str:
+    """Create exactly one immutable grant for the installed guard and return its path."""
+    stored = installed(scope)["plan"]
+    config, _ = read_file(scope.state_dir / "config.json", scope.uid, "the guard configuration", mode=PRIVATE_FILE)
+    if digest(config) != stored["config_sha256"]:
+        raise Refusal("the guard configuration differs from the installation receipt")
+    settings = json.loads(config)
+    raw = stream.read(GRANT_LIMIT + 1)
+    if not raw or len(raw) > GRANT_LIMIT:
+        raise Refusal("the grant is empty or exceeds 16 KiB")
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=constant)
+    except (ValueError, RecursionError):
+        raise Refusal("the grant is not JSON with unique keys") from None
+    if type(value) is not dict or set(value) != GRANT_FIELDS:
+        raise Refusal("the grant fields differ from the exact field set")
+    if type(value["schema_version"]) is not int or value["schema_version"] != 1:
+        raise Refusal("the grant schema version is not supported")
+    if any(type(value[field]) is not int for field in ("repository_id", "actor_id", "pull_request_id", "expires_at")):
+        raise Refusal("a grant field that must be an integer is not one")
+    if (value["repository_id"] != settings["repository_id"] or value["actor_id"] != settings["actor_id"]
+            or value["ref"] != settings["protected_ref"]):
+        raise Refusal("the grant identity differs from the guard configuration")
+    if any(type(value[field]) is not str or not OBJECT_ID.fullmatch(value[field]) for field in ("base", "head", "tested_tree")):
+        raise Refusal("a grant object identifier is invalid")
+    if type(value["activation_id"]) is not str or not DIGEST.fullmatch(value["activation_id"]):
+        raise Refusal("the grant activation identity is invalid")
+    if value["pull_request_id"] <= 0:
+        raise Refusal("the grant pull request identifier is invalid")
+    now = int(time.time())
+    if not now < value["expires_at"] <= now + GRANT_CEILING:
+        raise Refusal("the grant has expired or exceeds the expiry ceiling")
+    key = digest(f"{value['base']} {value['head']}\n".encode())
+    path = scope.state_dir / "grants" / f"{key}.json"
+    try:
+        private_write(path, json_bytes(value))
+    except FileExistsError:
+        raise Refusal("the grant already exists") from None
+    sync_directory(scope.state_dir / "grants")
+    return str(path)
+
+
+def positive(value: str) -> int:
+    if not re.fullmatch(r"[1-9][0-9]{0,18}", value):
+        raise argparse.ArgumentTypeError("a positive integer is required")
+    return int(value)
+
+
+def main(argv: list | None = None, *, home: Path | None = None, uid: int | None = None,
+         git_executable: str = GIT, interpreter: str = INTERPRETER) -> int:
+    """Return the exit code. The keyword arguments are the injection points used by tests."""
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("plan", "install", "uninstall", "health", "grant"))
+    parser.add_argument("--repository", required=True)
+    parser.add_argument("--repository-id", type=positive)
+    parser.add_argument("--actor-id", type=positive)
+    parser.add_argument("--approve")
+    args = parser.parse_args(argv)
+    if args.action in ("plan", "install") and (args.repository_id is None or args.actor_id is None):
+        parser.error("--repository-id and --actor-id are required for plan and install")
+    try:
+        scope = bind(args.repository, home, uid, git_executable, interpreter)
+        if args.action == "plan":
+            print(json.dumps(plan(scope, args.repository_id, args.actor_id), sort_keys=True))
+        elif args.action == "install":
+            print(json.dumps(install(scope, args.repository_id, args.actor_id, args.approve or ""), sort_keys=True))
+        elif args.action == "uninstall":
+            print(json.dumps(uninstall(scope), sort_keys=True))
+        elif args.action == "health":
+            print(json.dumps(health(scope), sort_keys=True))
+        else:
+            print(grant(scope, sys.stdin.buffer))
+        return 0
+    except Incomplete as error:
+        print(json.dumps(error.report, sort_keys=True), file=sys.stderr)
+        return 1
+    except Refusal as error:
+        print(f"pi-forgejo-guard refused: {error}.", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
+        print("pi-forgejo-guard failed; prerequisites or private state need review. No credentials displayed.", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
