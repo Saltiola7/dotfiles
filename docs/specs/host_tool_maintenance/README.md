@@ -23,10 +23,14 @@ proxy, and direct Node ownership of its native lease.
 The [media polling contract](features/media-polling.md) keeps SketchyBar metadata
 refreshes to one nonoverlapping CLI query while preserving its existing controls.
 
+The [Linux standalone SDK contract](features/host-sdk-linux.md) defines the
+shared baseline archive, the Linux bootstrap branches, Omarchy Bash PATH selection
+and the rollout to every Omarchy-family Linux host.
+
 Engineering Profile: [PROFILE.md](PROFILE.md). Authority: SSD toolchain recovery
 Initiative in dotfiles-ai, INT-003, INT-012 and INT-022. Current slice:
-host-sdk-shell-resolution. Risk: elevated; delivery: draft PR and targeted host
-deployment. No unresolved product decision remains for this bounded slice.
+HOST-SDK-LINUX-001. Risk: elevated; delivery: draft PR and targeted host
+deployment to the Omarchy-family Linux hosts.
 
 ## Outcome and scope
 
@@ -35,10 +39,17 @@ Bash and Zsh interactive and noninteractive login shells. The standalone SDK own
 the invoked commands; chezmoi owns PATH declarations. The primary's uncommitted
 changes are independent evidence and must not be overwritten.
 
-This slice writes only dot_common_profile.tmpl, dot_zprofile.tmpl, affected tests,
-and this context's documentation. It does not install, uninstall or update either
+The shell-resolution slice wrote only dot_common_profile.tmpl, dot_zprofile.tmpl,
+affected tests, and this context's documentation. It does not install, uninstall or update either
 SDK, modify cloud accounts, contact cloud services, change uv selection, alter AI
 launcher guards, remove Colima hooks or activate guests. Those remain later work.
+
+HOST-SDK-LINUX-001 explicitly includes the Omarchy Linux roles (`omarchy` and
+`omarchy-try`) for SDK bootstrap and PATH selection only; the profile's Linux and
+guest deferral stays in force for everything else. It writes the bootstrap hook,
+the Omarchy branch of dot_bashrc.tmpl, the guest allowlist in .chezmoiignore,
+affected tests and this context's documentation. It does not authenticate, add
+components, replace an existing SDK or touch installed macOS SDKs.
 
 ## Behavior and contract
 
@@ -49,7 +60,9 @@ launcher guards, remove Colima hooks or activate guests. Those remain later work
 | No executable standalone gcloud | Shell initializes | No nonexistent SDK directory is introduced and existing selection survives |
 | Shell initializes repeatedly | PATH is evaluated | Effective SDK selection remains stable; no network or installer runs |
 | Managed AI guards and external state | SDK PATH changes | Existing OpenCode/Codex guards and state variables retain their behavior |
-| Linux/guest overlay | Configuration renders | No new macOS SDK activation is introduced |
+| Omarchy Linux host, standalone SDK executable | Omarchy `.bashrc` starts, interactive or not | `HOME/google-cloud-sdk/bin` is selected after `~/.local/bin` and ahead of every other entry, including when inherited later in PATH |
+| Omarchy Linux host, SDK absent | Hook runs | The pinned archive for that architecture is verified, staged in isolation and published; see features/host-sdk-linux.md |
+| Other Linux/guest overlay | Configuration renders | No SDK activation; the existing route remains unchanged |
 
 Use native PATH assignment guarded by executable presence. Avoid adding aliases,
 functions, wrappers or installing dependencies. Do not source the full interactive
@@ -88,6 +101,7 @@ with no new data transport, persistent schema or runtime topology.
 **Text Equivalent:** when a healthy standalone SDK exists, shell initialization
 gives it precedence even if inherited PATH already contains it. When absent,
 initialization preserves existing selection. No installer or cloud operation runs.
+Linux hosts follow [the Linux standalone SDK contract](features/host-sdk-linux.md).
 Owner: dotfiles maintainer. Update this table when shell or selection scope changes.
 
 ## Graphify source handoff

@@ -49,3 +49,16 @@
   its server config from an opaque database; client side (waynergy aarch64,
   TLS trust, service) is complete and waiting. Full state and avenues in
   features/synergy-mbp-handoff.md.
+
+- HOST-SDK-LINUX-001: contract defined. Remaining: implementation, an isolated
+  real-archive rehearsal on aarch64 and x86_64, then the rollout to the Try
+  Omarchy guest, mbp-omarchy, the HP and old-omarchy. The operator renames the
+  guest's hand-installed SDK before its apply.
+
+- HOST-SDK-FOLLOWUPS: the macOS contract in dotfiles-ai's Initiative
+  (HOST-SDK-BOOTSTRAP.md) still names baseline 588.0.0 after the shared pin
+  moved; add a superseded note. PROFILE.md still says Linux and guest work is
+  deferred although later slices ship Linux behavior. The `macbook` Brewfile
+  branch no longer declares python@3.12, which the macOS bootstrap requires on
+  a fresh thin client. The test workflow's path filter omits the bootstrap
+  hook, so a hook-only change runs no CI.
