@@ -1,5 +1,29 @@
 # Host maintenance changelog
 
+## 2026-11-28 — HOST-SDK-LINUX-001
+
+- Added the aarch64 and x86_64 archives to the standalone Google SDK bootstrap,
+  with the system `python3` and `sha256sum` as Linux prerequisites, SDK PATH
+  selection in the Omarchy `.bashrc`, and delivery of the hook to the Try
+  Omarchy guest. Baseline 594.0.1 for darwin-arm, linux-arm and linux-x86_64;
+  the hook stays install-only and leaves a healthy SDK alone.
+- Google's install page lists checksums for its unversioned downloads, whose
+  bytes differ from the versioned archives, so the first real-archive
+  rehearsal failed its checksum step. Each versioned archive is now pinned by
+  its own hash, proven identical in content to the page-verified download. A
+  spec test keeps the contract table and the script pins identical.
+- Validation: 43 focused cases cover both Linux architectures, the unsupported
+  exit and the Bash PATH block; the full suite has 1034 passed and 14 skipped.
+  Real archives were installed by the rendered hook in isolated temporary
+  homes on aarch64 and x86_64: Google Cloud SDK 594.0.1, the bundled Python at
+  startup, no credentials, and a repeat run that does nothing. One Espanso
+  guest rehearsal test fails in this environment on `main` as well. The Try
+  profile suite now pins the hostname, so it also passes on a host named
+  mbp-omarchy.
+- Delivery: feature branch and draft PR into `main`. Deployment to the Try
+  Omarchy guest, mbp-omarchy, the HP and old-omarchy follows operator approval;
+  `features/host-sdk-linux.md` holds the rollout and rollback.
+
 ## 2026-11-26 — HP-VIRTUALIZATION-001
 
 - Personal source declares the KVM/libvirt stack for the HP ENVY 13 through a
