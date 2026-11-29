@@ -1,5 +1,11 @@
 # Host maintenance backlog
 
+- OMARCHY-GUEST-TOOLCHAIN-001: deployed on the guest (gcloud archive, Chrome
+  accessibility flag and session variable). Remaining: Chrome picks both up only
+  when it starts in a session that has them, so after the next sign-in the
+  operator restarts Chrome and confirms `work-auth login` still confirms the
+  account. Final Push tracked in Cycle Record.
+
 - HP-VIRTUALIZATION-001: declared and rehearsed off-host (#127). Remaining: the
   operator enables Virtualization Technology in BIOS Setup, reboots, reruns
   `hp-virtualization-setup` until it reports Ready, then confirms a first guest
@@ -50,15 +56,13 @@
   TLS trust, service) is complete and waiting. Full state and avenues in
   features/synergy-mbp-handoff.md.
 
-- HOST-SDK-LINUX-001: contract defined. Remaining: implementation, an isolated
-  real-archive rehearsal on aarch64 and x86_64, then the rollout to the Try
-  Omarchy guest, mbp-omarchy, the HP and old-omarchy. The operator renames the
-  guest's hand-installed SDK before its apply.
+- HOST-SDK-LINUX-001: implemented on its branch, building on
+  OMARCHY-GUEST-TOOLCHAIN-001. Remaining: the rollout to mbp-omarchy, the HP
+  and old-omarchy, and verification on the Try Omarchy guest.
 
 - HOST-SDK-FOLLOWUPS: the macOS contract in dotfiles-ai's Initiative
   (HOST-SDK-BOOTSTRAP.md) still names baseline 588.0.0 after the shared pin
-  moved; add a superseded note. PROFILE.md still says Linux and guest work is
-  deferred although later slices ship Linux behavior. The `macbook` Brewfile
-  branch no longer declares python@3.12, which the macOS bootstrap requires on
-  a fresh thin client. The test workflow's path filter omits the bootstrap
-  hook, so a hook-only change runs no CI.
+  moved; add a superseded note. The `macbook` Brewfile branch no longer
+  declares python@3.12, which the macOS bootstrap requires on a fresh thin
+  client. The test workflow's path filter omits the bootstrap hook, so a
+  hook-only change runs no CI.

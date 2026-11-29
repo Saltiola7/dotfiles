@@ -1,33 +1,21 @@
 #!/bin/sh
-# macOS takes its declared Python from Homebrew's before-stage bundle; Linux from the system.
+# Install the platform CLI only; authentication is managed separately.
 set -eu
-version=594.0.1
-case "$(uname -s):$(uname -m)" in
+platform="$(uname -s):$(uname -m)"
+case "$platform" in
     Darwin:arm64)
-        archive=darwin-arm
-        expected=2e51f02d41d0d5f405e64f4db55f75dbc71de0c92ee4172c67a3d418427775a1
-        python=$(command -v python3.12) || python=""
-        missing="Install the Brewfile's python@3.12 prerequisite before Google SDK bootstrap."
-        checksum() { shasum -a 256 "$1"; }
-        ;;
+        artifact=594.0.1-darwin-arm
+        expected=2e51f02d41d0d5f405e64f4db55f75dbc71de0c92ee4172c67a3d418427775a1 ;;
     Linux:aarch64)
-        archive=linux-arm
-        expected=ab9d36381e5e1de6efb4969ffa71d5c9b4765b7d4a534542dcb0360c062fbbe6
-        linux=1
-        ;;
+        artifact=594.0.1-linux-arm
+        expected=ab9d36381e5e1de6efb4969ffa71d5c9b4765b7d4a534542dcb0360c062fbbe6 ;;
     Linux:x86_64)
-        archive=linux-x86_64
-        expected=8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d
-        linux=1
-        ;;
+        artifact=594.0.1-linux-x86_64
+        expected=8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d ;;
     *) exit 0 ;;
 esac
-if [ "${linux:-}" = 1 ]; then
-    python=$(command -v python3) || python=""
-    missing="Install python3 before Google SDK bootstrap."
-    checksum() { sha256sum "$1"; }
-fi
 
+# Homebrew's before-stage bundle supplies the declared Python 3.12 prerequisite.
 sdk="$HOME/google-cloud-sdk"
 if [ -e "$sdk" ] || [ -L "$sdk" ]; then
     [ -x "$sdk/bin/gcloud" ] || {
@@ -46,15 +34,20 @@ if [ -e "$sdk" ] || [ -L "$sdk" ]; then
     exit 1
 fi
 
-[ -n "$python" ] || {
-    echo "$missing" >&2
-    exit 1
-}
+if [ "$platform" = Darwin:arm64 ]; then
+    python=$(command -v python3.12) || {
+        echo "Install the Brewfile's python@3.12 prerequisite before Google SDK bootstrap." >&2
+        exit 1
+    }
+fi
 stage=$(mktemp -d "$HOME/.gcloud-bootstrap.XXXXXX")
 echo "Google SDK bootstrap evidence: $stage" >&2
 curl -q --fail --location --silent --show-error --output "$stage/sdk.tar.gz" \
-    "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$version-$archive.tar.gz"
-actual=$(checksum "$stage/sdk.tar.gz")
+     "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$artifact.tar.gz"
+case "$platform" in
+    Darwin:arm64) actual=$(shasum -a 256 "$stage/sdk.tar.gz") ;;
+    Linux:*) actual=$(sha256sum "$stage/sdk.tar.gz") ;;
+esac
 [ "${actual%% *}" = "$expected" ] || {
     echo "Google SDK archive checksum mismatch; retained $stage" >&2
     exit 1
@@ -62,14 +55,21 @@ actual=$(checksum "$stage/sdk.tar.gz")
 tar -xzf "$stage/sdk.tar.gz" -C "$stage"
 mkdir -p "$stage/home"
 isolated() {
-    env -i HOME="$stage/home" PATH="$(dirname "$python"):/usr/bin:/bin" \
-        CLOUDSDK_CONFIG="$stage/config" CLOUDSDK_PYTHON="$python" \
+    env -i HOME="$stage/home" PATH="$probe_path" \
+        CLOUDSDK_CONFIG="$stage/config" \
         CLOUDSDK_CORE_DISABLE_USAGE_REPORTING=true \
         CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK=true "$@"
 }
-isolated "$stage/google-cloud-sdk/install.sh" --quiet --usage-reporting=false \
-    --path-update=false --command-completion=false --install-python=false >"$stage/install.log" 2>&1
-isolated "$stage/google-cloud-sdk/bin/gcloud" version >"$stage/version.log" 2>&1
+probe_path=/usr/bin:/bin
+if [ "$platform" = Darwin:arm64 ]; then
+    probe_path="$(dirname "$python"):$probe_path"
+    isolated "CLOUDSDK_PYTHON=$python" "$stage/google-cloud-sdk/install.sh" --quiet --usage-reporting=false \
+        --path-update=false --command-completion=false --install-python=false >"$stage/install.log" 2>&1
+    isolated "CLOUDSDK_PYTHON=$python" "$stage/google-cloud-sdk/bin/gcloud" version >"$stage/version.log" 2>&1
+else
+    # The standalone Linux archives include Python and need no installer.
+    isolated "$stage/google-cloud-sdk/bin/gcloud" version >"$stage/version.log" 2>&1
+fi
 if [ -e "$sdk" ] || [ -L "$sdk" ]; then
     echo "Google SDK destination appeared during bootstrap; preserving both installations." >&2
     exit 1

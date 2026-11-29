@@ -2,8 +2,12 @@
 
 Owner: dotfiles maintainer. Deliverable: internal chezmoi-managed host configuration.
 Languages: Bash, Zsh, Go templates and Python tests. Supported scope: existing
-macOS machine roles; Linux/guest behavior must remain unchanged unless explicitly
-included in a later slice. No new product UI or public service is introduced.
+macOS machine roles, plus the Omarchy Try Linux guest for the explicitly scoped
+toolchain slice that installs gcloud from a versioned archive and enables Chrome
+accessibility for local automation, plus the Omarchy Linux `omarchy` role for
+HOST-SDK-LINUX-001's Google SDK bootstrap and PATH selection. Other Linux/guest behavior must remain
+unchanged unless explicitly included in a later slice. No new product UI or
+public service is introduced.
 
 Compatibility: preserve managed target paths, user credentials and histories,
 external-state routing, Python minor pins, project dependency constraints and

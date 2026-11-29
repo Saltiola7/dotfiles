@@ -62,6 +62,9 @@ components, replace an existing SDK or touch installed macOS SDKs.
 | Managed AI guards and external state | SDK PATH changes | Existing OpenCode/Codex guards and state variables retain their behavior |
 | Omarchy Linux host, standalone SDK executable | Omarchy `.bashrc` starts, interactive or not | `HOME/google-cloud-sdk/bin` is selected after `~/.local/bin` and ahead of every other entry, including when inherited later in PATH |
 | Omarchy Linux host, SDK absent | Hook runs | The pinned archive for that architecture is verified, staged in isolation and published; see features/host-sdk-linux.md |
+| Omarchy Try ARM64 guest | `bootstrap-gcloud.sh` | gcloud resolves to the checksum-pinned versioned Linux ARM archive under HOME/google-cloud-sdk through `~/.local/bin/gcloud`; no sudo, package refresh or system update |
+| Omarchy Try guest | chezmoi applies | `chrome-flags.conf` gains `--force-renderer-accessibility=complete` once, and the session exports `GNOME_ACCESSIBILITY=1`; Chrome then registers with Linux accessibility when it starts |
+| Omarchy Try guest | The flag is already present, or another machine role applies | The flags file and the session environment are left unchanged |
 | Other Linux/guest overlay | Configuration renders | No SDK activation; the existing route remains unchanged |
 
 Use native PATH assignment guarded by executable presence. Avoid adding aliases,

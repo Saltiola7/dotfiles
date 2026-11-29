@@ -20,7 +20,6 @@ TARGETS = {
     ".config/kitty/kitty-query.py", ".config/kitty/kitty.conf",
     ".config/kitty/load-snapshot.py", ".config/kitty/mocha.conf",
     ".config/kitty/save-workspace.py", ".config/xdg-terminals.list",
-    "bootstrap-gcloud.sh",
     ".config/omarchy-apps/recipes.json", ".config/omarchy-apps/repository.txt",
     ".config/rustdesk-client/server.json", ".local/bin/omarchy-apps",
     ".local/bin/omarchy-rustdesk-client-setup",
@@ -77,6 +76,9 @@ TARGETS = {
     ".local/lib/omarchy-apps/recipes/icaclient/ctxusbd.service",
     ".local/lib/omarchy-apps/recipes/icaclient/wfica.sh",
     ".local/lib/omarchy-apps/recipes/icaclient/wfica_assoc.sh",
+    # Guest toolchain: gcloud from the versioned ARM archive, Chrome accessibility.
+    "bootstrap-gcloud.sh", ".local/bin/gcloud",
+    ".config/chrome-flags.conf", ".config/uwsm/env.d/95-browser-accessibility",
 }
 
 

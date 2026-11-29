@@ -2,8 +2,10 @@
 
 Scope: personal Omarchy-family Linux roles. `omarchy` (bare metal, aarch64 and
 x86_64) and the `omarchy-try` guest receive the standalone Google Cloud SDK
-bootstrap and its PATH selection. Personal chezmoi owns the after-stage hook,
-the Bash PATH entry and the guest allowlist entry. Authentication, extra
+bootstrap hook and PATH selection in the shared Omarchy `.bashrc`. Personal
+chezmoi owns the hook, the PATH entry and both allowlist entries. This slice
+builds on OMARCHY-GUEST-TOOLCHAIN-001, which delivered the guest's archive and
+its `~/.local/bin/gcloud` symlink; that symlink stays. Authentication, extra
 components and updates stay operator-owned. macOS keeps its delivered
 bootstrap; this slice only moves the shared baseline archive.
 
@@ -14,14 +16,15 @@ bootstrap; this slice only moves the shared baseline archive.
 | Platform is not `Darwin:arm64`, `Linux:aarch64` or `Linux:x86_64` | Hook runs | No installation or removal; the existing route is unchanged |
 | Healthy SDK under `HOME/google-cloud-sdk` | Hook runs | Return without download, update or configuration writes; newer versions and extra components remain |
 | Existing directory without an executable `bin/gcloud`, or one that fails its isolated `version` probe | Hook runs | Fail visibly; preserve the directory and the probe evidence |
-| Absent SDK on a supported platform | Hook runs | Download the pinned archive for that platform, verify its SHA-256, stage in an isolated HOME and `CLOUDSDK_CONFIG`, run the official installer, validate, then publish under `HOME/google-cloud-sdk`. No sudo |
-| Declared Python missing (`python3` on Linux, `python3.12` from the Brewfile on macOS) | Hook runs | Fail with prerequisite guidance; the installer never downloads Python |
-| Download, checksum, installer or validation fails | Hook runs | Preserve existing state and the staging directory; publish nothing |
+| Absent SDK on a supported platform | Hook runs | Download the pinned archive, verify its SHA-256, extract into an isolated staging directory, validate with an isolated HOME and `CLOUDSDK_CONFIG`, then publish under `HOME/google-cloud-sdk`. No sudo |
+| Absent SDK on Linux | Hook runs | No installer runs and no Python is declared: each Linux archive bundles its interpreter |
+| Absent SDK on macOS without the Brewfile's `python3.12` | Hook runs | Fail with prerequisite guidance. Afterwards the official installer runs with usage reporting, PATH edits, completion and Python installation all disabled |
+| Download, checksum or validation fails | Hook runs | Preserve existing state and the staging directory; publish nothing |
 | Destination appears during staging | Hook runs | Refuse to publish; keep both |
-| Linux checksum step | Hook runs | `sha256sum` (coreutils) is used; the guest has no `shasum` |
+| Checksum step | Hook runs | `sha256sum` on Linux, where the guest has no `shasum`; `shasum` on macOS |
 | `HOME/google-cloud-sdk/bin/gcloud` is executable | Omarchy `.bashrc` starts, interactive or not | The SDK `bin` directory is prepended after `~/.local/bin` and ahead of every other entry, including when inherited later in PATH |
 | No executable `HOME/google-cloud-sdk/bin/gcloud` | Omarchy `.bashrc` starts | PATH is untouched |
-| `omarchy-try` source is applied | Ignore rules render | `bootstrap-gcloud.sh` is delivered; the rest of the guest allowlist is unchanged |
+| `omarchy` or `omarchy-try` source is applied | Ignore rules render | `bootstrap-gcloud.sh` is delivered on every architecture; nothing else in either allowlist changes |
 
 ## Baseline
 
@@ -47,21 +50,19 @@ archive; never copy it from the page.
 - Apply installs only when the SDK is absent. It never upgrades, downgrades or
   replaces a healthy SDK. `gcloud components update`, run by the operator,
   remains the update owner, so added components are never dropped by chezmoi.
-- `shasum` is replaced by `sha256sum` on Linux only; macOS is unchanged.
-- Linux requires `python3` on PATH, and the isolated install exposes only that
-  interpreter and system tools, mirroring the macOS declared-Python rule.
-  Google's installer is the single authority for the supported range (3.10 to
-  3.15 on 2026-11-28); the Linux archives also ship a bundled interpreter. The
-  rehearsal records which interpreter each host reports at startup.
-- The guest's hand-installed SDK is renamed by the operator at deploy time, so
-  the hook installs the managed baseline. The hook gains no replacement logic
-  and no managed-install marker.
+- Linux runs no installer and declares no Python, following
+  OMARCHY-GUEST-TOOLCHAIN-001. The archive's bundled interpreter is what
+  `gcloud` reports at startup on both architectures.
+- The `omarchy` machine type is an allowlisted profile. Its hook arrives by one
+  explicit entry, the same class of fix as the guest allowlist, and a test
+  holds both profiles to it.
+- The guest's `~/.local/bin/gcloud` symlink stays. The PATH entry is what makes
+  `bq`, `gsutil` and later components resolve on every Omarchy Linux host.
 - Not pacman: Arch's `google-cloud-cli` is x86_64-only, and a second route would
   give hosts different versions and component sets.
 - Non-goals: authentication and ADC, extra components (`kubectl`,
   `gke-gcloud-auth-plugin`), shell completion, `USE_GKE_GCLOUD_AUTH_PLUGIN`,
-  automatic latest tracking, and removing the guest's hand-made
-  `~/.local/bin/gcloud` symlink.
+  automatic latest tracking, and removing the guest's symlink.
 
 ## Rollout and rollback
 
@@ -69,9 +70,9 @@ Each host gets a scoped apply of `.bashrc` and `bootstrap-gcloud.sh` after its
 dotfiles source is synced to the merged commit. Preview with scripts excluded:
 a chezmoi dry run does not sandbox script effects.
 
-1. Try Omarchy guest (aarch64). The operator first renames the hand-installed
-   `google-cloud-sdk` directory, then applies. Expect one archive download of
-   about 91 MB.
+1. Try Omarchy guest (aarch64): already served by
+   OMARCHY-GUEST-TOOLCHAIN-001. Verify only that `gcloud`, `bq` and `gsutil`
+   resolve and that the hook is a no-op.
 2. mbp-omarchy (aarch64), then the HP and old-omarchy (x86_64). Reconcile each
    configured chezmoi source, then apply. One download per host (about 91 MB on
    ARM, 95 MB on x86_64).
@@ -82,17 +83,17 @@ a chezmoi dry run does not sandbox script effects.
 macOS hosts need no deployment: existing SDKs are adopted, and only fresh
 installs use the new baseline.
 
-To retire: remove the Linux branches, the PATH block and the allowlist entry,
-then re-apply the same two targets. The installed SDK directory is left in place
-for the operator to delete. Credentials under `.config/gcloud` are never read or
-written by either path. On the guest, the renamed directory restores the
-previous state.
+To retire: remove the `omarchy` allowlist entry, the PATH block and the two
+Linux archive branches, then re-apply the same two targets. The installed SDK
+directory is left in place for the operator to delete. Credentials under
+`.config/gcloud` are never read or written by either path. The guest keeps the
+state OMARCHY-GUEST-TOOLCHAIN-001 delivered.
 
 ## Visual Evidence
 
 State: required, the transition table above. Interaction: required, the numbered
 rollout above. Boundary, data/trust, schema, dependency/deployment and
-quantitative: not_applicable; the owner, the five isolation constraints and the
+quantitative: not_applicable; the owner, the isolation constraints and the
 single vendor archive answer those concerns without another diagram.
 
 **Text equivalent:** apply installs the pinned, checksummed baseline only where

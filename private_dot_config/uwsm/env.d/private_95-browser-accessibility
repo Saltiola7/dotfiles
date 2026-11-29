@@ -1,0 +1,5 @@
+# Chrome registers with Linux accessibility (AT-SPI) only when this is set at
+# launch. The session manager exports it, so Chrome started from the dock, a
+# terminal or a user service behaves the same way. The launch flag alone is not
+# enough; this was measured on the Try Omarchy guest.
+export GNOME_ACCESSIBILITY=1

@@ -1,28 +1,43 @@
 # Host maintenance changelog
 
+## 2026-11-29 — OMARCHY-GUEST-TOOLCHAIN-001
+
+- Personal source includes the Try Omarchy guest for one explicit slice. gcloud
+  comes from the checksum-pinned Linux ARM archive under `~/google-cloud-sdk`,
+  linked at `~/.local/bin/gcloud`: no sudo, package refresh or system update.
+- Chrome registers with Linux accessibility on that guest. chezmoi appends
+  `--force-renderer-accessibility=complete` to `chrome-flags.conf` once, and the
+  session exports `GNOME_ACCESSIBILITY=1`. Both were measured necessary on the
+  guest; the flag alone was not enough. Other machine roles and macOS are
+  unchanged.
+- pytest covers the modifier's idempotence, the session file and the managed
+  target set on six profiles. Deployed on the Try Omarchy guest.
 ## 2026-11-28 — HOST-SDK-LINUX-001
 
-- Added the aarch64 and x86_64 archives to the standalone Google SDK bootstrap,
-  with the system `python3` and `sha256sum` as Linux prerequisites, SDK PATH
-  selection in the Omarchy `.bashrc`, and delivery of the hook to the Try
-  Omarchy guest. Baseline 594.0.1 for darwin-arm, linux-arm and linux-x86_64;
-  the hook stays install-only and leaves a healthy SDK alone.
+- Extended the standalone Google SDK bootstrap beyond the Try Omarchy guest,
+  building on OMARCHY-GUEST-TOOLCHAIN-001: the `omarchy` machine type now
+  receives the hook through its allowlist on every architecture, x86_64 gained
+  its archive, and the shared Omarchy `.bashrc` selects the SDK `bin` directory
+  so `bq` and `gsutil` resolve too. Baseline 594.0.1 for darwin-arm, linux-arm
+  and linux-x86_64. Linux keeps the installer-free path and the hook stays
+  install-only.
 - Google's install page lists checksums for its unversioned downloads, whose
   bytes differ from the versioned archives, so the first real-archive
-  rehearsal failed its checksum step. Each versioned archive is now pinned by
-  its own hash, proven identical in content to the page-verified download. A
-  spec test keeps the contract table and the script pins identical.
-- Validation: 43 focused cases cover both Linux architectures, the unsupported
-  exit and the Bash PATH block; the full suite has 1034 passed and 14 skipped.
-  Real archives were installed by the rendered hook in isolated temporary
-  homes on aarch64 and x86_64: Google Cloud SDK 594.0.1, the bundled Python at
-  startup, no credentials, and a repeat run that does nothing. One Espanso
-  guest rehearsal test fails in this environment on `main` as well. The Try
-  profile suite now pins the hostname, so it also passes on a host named
-  mbp-omarchy.
-- Delivery: feature branch and draft PR into `main`. Deployment to the Try
-  Omarchy guest, mbp-omarchy, the HP and old-omarchy follows operator approval;
-  `features/host-sdk-linux.md` holds the rollout and rollback.
+  rehearsal failed its checksum step. Each versioned archive is pinned by its
+  own hash, proven identical in content to the page-verified download. A spec
+  test keeps the contract table and the script pins identical, and a profile
+  test holds both Omarchy Linux roles to the hook's allowlist entry.
+- Validation: 45 focused cases cover three platforms, the unsupported exit and
+  the Bash PATH block; the full suite has 1039 passed and 14 skipped. Real
+  archives were installed by the rendered hook in isolated temporary homes on
+  aarch64 and x86_64: Google Cloud SDK 594.0.1, the bundled Python at startup,
+  no credentials, and a repeat run that does nothing. One Espanso guest
+  rehearsal test fails in this environment on `main` as well. The Try profile
+  suite now pins the hostname, so it also passes on a host named mbp-omarchy.
+- Delivery: feature branch and draft PR into `main`. Deployment to
+  mbp-omarchy, the HP and old-omarchy follows operator approval; the Try
+  Omarchy guest is verified only. `features/host-sdk-linux.md` holds the
+  rollout and rollback.
 
 ## 2026-11-26 — HP-VIRTUALIZATION-001
 

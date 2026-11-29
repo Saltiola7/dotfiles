@@ -1,5 +1,12 @@
 {{/* omarchy-common: every Omarchy-family machine (bare metal + try-omarchy guest) */}}
 {{- $omarchyCommon := or (eq .machine_type "omarchy") (eq .machine_type "omarchy-try") -}}
+{{ if not (and (eq .machine_type "omarchy-try") (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64")) -}}
+.local/bin/gcloud
+{{ end -}}
+{{ if ne .machine_type "omarchy-try" -}}
+.config/chrome-flags.conf
+.config/uwsm/env.d/95-browser-accessibility
+{{ end -}}
 {{/* Waynergy client is opt-out per Omarchy host; the default keeps existing hosts unchanged. */}}
 {{- $waynergyEnabled := true -}}
 {{- if hasKey . "waynergy_enabled" }}{{- $waynergyEnabled = .waynergy_enabled }}{{- end -}}
@@ -151,6 +158,7 @@ apply-omarchy-theme.sh
 .local/state/omarchy/indicators/*
 !.local/state/omarchy/indicators/stay-awake
 !setup-shell-tooling.sh
+!bootstrap-gcloud.sh
 !.config/atuin/config.toml
 .config/atuin/*
 !.config/atuin/
@@ -519,6 +527,15 @@ install-nerd-fonts.sh
 {{ if eq .machine_type "omarchy-try" }}
 # A separate VM role: never inherit HP hardware/services or host/private state.
 *
+{{ if and (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64") }}
+!.local/bin/gcloud
+{{ end }}
+!.config/chrome-flags.conf
+!.config/uwsm/
+.config/uwsm/*
+!.config/uwsm/env.d/
+.config/uwsm/env.d/*
+!.config/uwsm/env.d/95-browser-accessibility
 !.bashrc
 !.ssh/
 .ssh/*
