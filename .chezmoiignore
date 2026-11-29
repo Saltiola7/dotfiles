@@ -407,6 +407,8 @@ configure-desktop-startup.sh
 {{ if ne .machine_type "fedora-server" }}
 .local/bin/pi-forgejo-setup
 .local/bin/pi-forgejo-check
+.local/bin/pi-forgejo-guard
+.local/lib/homelab-git-hosting/forgejo-receive-guard.py
 .config/homelab-git-hosting/
 {{ end }}
 .local/share/forgejo/
@@ -450,6 +452,12 @@ configure-desktop-startup.sh
 !.local/bin/pi-rustfs-check
 !.local/bin/pi-forgejo-setup
 !.local/bin/pi-forgejo-check
+!.local/bin/pi-forgejo-guard
+!.local/lib/
+.local/lib/*
+!.local/lib/homelab-git-hosting/
+.local/lib/homelab-git-hosting/*
+!.local/lib/homelab-git-hosting/forgejo-receive-guard.py
 !.config/homelab-backup/
 .config/homelab-backup/*
 !.config/homelab-backup/policy.json

@@ -62,13 +62,17 @@ retains data until explicit operator disposal. No automatic data deletion.
 ## Visual Evidence
 
 Boundary/data-trust/deployment: required, represented by ownership table below.
-Interaction/state: required, represented by rollout table. Schema and quantitative:
-not applicable; no application schema or capacity benchmark introduced.
+Interaction/state: required, represented by the transition table below, which
+the receive guard extends. Schema: required for the receive guard only,
+represented by its configuration and grant field lists under "Exact-base
+receive guard". Quantitative: not applicable; no capacity benchmark or numeric
+comparison is introduced.
 
 | Component | Owner and boundary |
 | --- | --- |
 | Client | Private Tailscale access; separate Git app authentication |
 | Forgejo | Loopback-only web/embedded SSH; exclusive SQLite/repository files |
+| Receive guard | Owner-only wrapper in one repository's hook chain; grants and configuration outside the repository; source only until a separate installation approval |
 | Frozen generation | Private complete stopped capture; no live mutation |
 | Borg | Existing encrypted Mac-disk destination and restricted SSH identity |
 
@@ -78,12 +82,19 @@ not applicable; no application schema or capacity benchmark introduced.
 | Configured to private service | Locked installer, sign-in, limits, safe routes |
 | Service to validated | Signed Git roundtrip and denied anonymous access |
 | Data to recovery verified | Clean stop/copy/resume and isolated Borg/Git restore |
+| Guard previewed to installed | Operator-approved plan digest, recomputed before any write; dispatch recorded as unverified |
+| Guard installed to dispatch verified | Separate later approval; a merge without a grant must be denied by the guard itself |
 
 **Text Equivalent:** Private clients authenticate to capped Forgejo, which owns
 its database and repositories. A stopped private copy is encrypted in existing
 Borg storage and tested in isolation. Signature/configuration and denied/allowed
-Git tests gate rollout. Canonical source: this contract; owner: operator; change
-trigger: hosting, data, credentials, deployment, backup or upgrade changes.
+Git tests gate rollout. The exact-base receive guard is maintained source only:
+once an operator approves its plan, a two-line wrapper in one repository's hook
+chain runs the managed guard, which admits a protected update only when one
+owner-only grant names it exactly; dispatch stays recorded as unverified until a
+merge without a grant is denied on a real repository. Canonical source: this
+contract; owner: operator; change trigger: hosting, data, credentials,
+deployment, backup, upgrade or guard-contract changes.
 
 Sources: [supported releases](https://forgejo.org/releases/),
 [binary installation and SQLite](https://forgejo.org/docs/v15.0/admin/installation/binary/),
@@ -125,6 +136,151 @@ and repeat isolated restore proof before resuming retention. A binary downgrade
 cannot reverse SQLite migrations. Source data replacement always needs a separate
 operator-approved production recovery procedure.
 
+
+## Exact-base receive guard
+
+Status: maintained source only. No guard is installed on a real repository;
+installation and dispatch verification happen later under a separate approval.
+
+The guard is the server half of a lifecycle contract. Its normative text lives
+in the `dotfiles-ai` repository at
+`docs/initiatives/dbsctr-forgejo-consumer-auto/CONSUMER-AUTO.md`. This section
+records only what the Git-hosting context owns: the guard, its harness, the
+preview and the owner-only installation. Where the two differ, that document
+governs.
+
+### What the guard admits
+
+The guard is one more executable in a repository's `pre-receive.d` chain. It
+never changes a ref, writes nothing to standard output and appends only bounded
+event records to its private log. Forgejo's generated hooks and branch
+protection keep applying; the guard adds one condition and replaces none.
+
+A batch that does not update the protected branch is admitted. A batch that
+does is admitted only when all of the following hold, and is refused otherwise:
+
+- the protected update is the only update in the batch;
+- Forgejo's native hook environment binds the push to the configured
+  repository, the configured actor and one pull request, with the merge-to-base
+  trigger;
+- the incoming commit, read as a raw object with replacement and grafts
+  disabled, has the previous protected commit as its first parent and exactly
+  one other parent, and carries that other parent's tree;
+- the previous protected commit is an ancestor of that other parent; and
+- one unexpired grant in owner-only custody names that exact previous commit,
+  head, tree, actor and pull request.
+
+Any missing, malformed, expired or mismatched input refuses the update. A
+pusher cannot write, alter or replace a grant through the API or through
+repository content: grants live outside the repository in an owner-only
+directory.
+
+### The five actions of `pi-forgejo-guard`
+
+`pi-forgejo-guard` runs on the Forgejo host as the Forgejo owner, over the
+existing SSH trust. It needs no administrator privilege: it refuses to run as
+root and stops, without writing, whenever it would need more than the owner
+already has.
+
+| Action | Writes | Contract |
+| --- | --- | --- |
+| `plan` | nothing | Verifies the preconditions below and prints one deterministic JSON object: hook path and mode, owner uid, guard path and digest, interpreter, state directory, configuration digest, repository path, repository and actor ids, protected ref, the path, mode and digest of each generated hook, and `plan_sha256`. |
+| `install` | the wrapper and the private state | Takes the same arguments plus `--approve PLAN_SHA256`, recomputes the plan and refuses on any difference. Writes the private state first, links the two-line wrapper into place in one step, reads it back and verifies it, then records `installation.json` and prints that receipt. |
+| `health` | nothing | Re-digests the guard, wrapper, configuration and generated hooks against the receipt and prints `{"status": "ok", "checks": {...}}` or the same with `drift`. It exits zero whenever it produces a report; a nonzero exit means no report could be produced. |
+| `grant` | one grant file | Reads at most 16 KiB of JSON from standard input, validates it and creates the grant exactly once. Prints only its path. |
+| `uninstall` | removes the wrapper; moves the state directory | Verifies the wrapper's bytes and the generated hooks against the receipt, removes only the wrapper, retains the state directory and prints its retained path. |
+
+Every action resolves the repository from Forgejo's own configuration: the
+repository path is read from `[repository] ROOT` in the private `app.ini`,
+never from a fixed root. The operator names the repository as `owner/name`,
+exactly as it appears on disk.
+
+`plan_sha256` is the SHA-256 of the canonical JSON (sorted keys, no
+insignificant whitespace) of every other field, so the value the operator
+approves covers the hook, the guard bytes, the configuration, the identities
+and the recorded state of the generated hooks. Modes are reported as octal
+strings such as `0700`.
+
+**Preview first.** `plan` writes nothing. The operator reviews its output and
+approves exactly one value, `plan_sha256`. `install` recomputes the plan and
+refuses, without writing, unless the recomputed digest equals the approval, so
+anything that changed between preview and installation (the guard, a generated
+hook, the repository, the identities) requires a new preview.
+
+**Refusals.** A refusal is a nonzero exit with one bounded line on standard
+error, nothing on standard output and nothing written. `plan` and `install`
+refuse when the system is not Linux, the process runs as root, the uid differs
+from the owner of the repository and hooks directories, any relevant path
+contains a symbolic link, `core.hooksPath` is set in any configuration scope, a
+generated hook is missing, not owner-owned or writable by group or others, the
+hook destination or the state directory already exists, the guard file is
+missing, not owner-owned or writable by group or others, the interpreter is
+missing, or the repository path does not exist or is not a bare repository.
+Reasons are fixed phrases: they never carry a configuration value, a grant, an
+operating-system message or a child-process output.
+
+**Failure while installing.** Before the wrapper is linked, a failure removes
+what the attempt itself created and leaves no wrapper and no state. After the
+wrapper is linked, the command prints one JSON line naming exactly what exists
+and exits nonzero; there is no automatic rollback and no retry. Reconciliation
+is read-only, and a new attempt needs a new preview.
+
+**Generated hooks are never modified.** `hooks/pre-receive` and
+`hooks/pre-receive.d/gitea` are recorded at preview time by path, mode and
+digest, compared again immediately before activation, and re-checked by
+`health` and `uninstall`.
+
+**Removal retains evidence.** `uninstall` deletes only the wrapper. It moves
+the state directory to `<state directory>.removed-<UTC timestamp>` so grants,
+the receipt and the guard's event log remain available. Any mismatch with the
+receipt refuses the removal without a change.
+
+**Grants.** `grant` accepts exactly the fields below and nothing more. An
+unknown field, a duplicate JSON key, a boolean where an integer is required, a
+value that differs from the installed configuration, an expiry outside
+`now < expires_at <= now + 86400`, an input over 16 KiB or an already existing
+grant is refused with nothing written. The file is `grants/<digest>.json`, where
+the digest is the SHA-256 of `"<base> <head>\n"`, so one merge submission has at
+most one grant.
+
+### Layout and custody
+
+| Item | Value |
+| --- | --- |
+| Guard | `~/.local/lib/homelab-git-hosting/forgejo-receive-guard.py`, mode `0600`, delivered only by the dotfiles manager |
+| Harness | `~/.local/bin/pi-forgejo-guard` |
+| Wrapper | `<repository>/hooks/pre-receive.d/zz-dbsctr-exact-base-guard`, mode `0700`, exactly two lines: `#!/bin/sh` and `exec /usr/bin/python3 -I -B <guard> <state directory>` with both paths shell-quoted |
+| State directory | `<Forgejo data root>/private/dbsctr-guard/<owner>/<name>`, mode `0700`, outside the repository |
+| `config.json` | mode `0600`, created exclusively |
+| `grants/` | mode `0700`; each grant has mode `0600` |
+| `installation.json` | mode `0600`; the approved plan with `dispatch_verified: false` |
+
+The guard and the harness are managed on precisely the profile that manages
+the other Forgejo files and nowhere else. The state directory is runtime state
+and is never a managed target.
+
+| `config.json` field | Value |
+| --- | --- |
+| `schema_version` | `1` |
+| `repository_id`, `actor_id` | positive integers given by the operator at preview time |
+| `repository_path` | the bare repository path read from Forgejo's configuration |
+| `protected_ref` | `refs/heads/main` |
+| `git_executable` | `/usr/bin/git` |
+| `event_log_max_bytes` | `262144` |
+
+| Grant field | Requirement |
+| --- | --- |
+| `schema_version` | `1` |
+| `repository_id`, `actor_id` | equal to the installed configuration |
+| `ref` | equal to the protected ref |
+| `base`, `head`, `tested_tree` | 40 lowercase hexadecimal characters |
+| `pull_request_id` | positive integer |
+| `activation_id` | 64 lowercase hexadecimal characters issued by the controller |
+| `expires_at` | integer epoch seconds, `now < value <= now + 86400` |
+
+**Not yet done.** Installation on a real repository and dispatch verification
+remain under the enrollment approval. The receipt states dispatch as
+unverified until that step's record exists, and enrollment refuses without it.
 
 ## Verified rollout and limits
 

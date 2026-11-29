@@ -33,14 +33,19 @@ def test_symlink_data_refused(tmp_path):
 def test_managed_forgejo_targets_and_runtime_isolation(tmp_path,profile,target,allowed):
     import shutil,json,subprocess
     source=tmp_path/'source';source.mkdir()
-    for relative in ['.chezmoiignore','dot_local/bin/executable_pi-forgejo-setup','dot_local/bin/executable_pi-forgejo-check','private_dot_config/homelab-git-hosting/forgejo.service','private_dot_config/homelab-git-hosting/release.json']:
+    for relative in ['.chezmoiignore','dot_local/bin/executable_pi-forgejo-setup','dot_local/bin/executable_pi-forgejo-check','dot_local/bin/executable_pi-forgejo-guard','private_dot_config/homelab-git-hosting/forgejo.service','private_dot_config/homelab-git-hosting/release.json']:
         dst=source/relative;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/relative,dst)
+    # A placeholder at the guard's managed source path, never the guard itself. The private_ prefix sits on
+    # the file, so the target is 0600 and no directory mode changes; the rules below are about that target.
+    guard=source/'dot_local/lib/homelab-git-hosting/private_forgejo-receive-guard.py';guard.parent.mkdir(parents=True);guard.write_text('# placeholder guard\n')
     runtime=source/'dot_local/share/forgejo/private/app.ini';runtime.parent.mkdir(parents=True);runtime.write_text('synthetic runtime secret')
     r=subprocess.run(['chezmoi','--source',str(source),'--config','/dev/null','--config-format','toml','--override-data',json.dumps({'machine_type':profile,'homelab_target':target}),'--persistent-state',str(tmp_path/'state.db'),'managed','--include','files'],capture_output=True,text=True)
     assert r.returncode==0,r.stderr
     targets=set(r.stdout.splitlines())
     assert ('.local/bin/pi-forgejo-setup' in targets)==allowed
     assert ('.config/homelab-git-hosting/forgejo.service' in targets)==allowed
+    assert ('.local/bin/pi-forgejo-guard' in targets)==allowed
+    assert ('.local/lib/homelab-git-hosting/forgejo-receive-guard.py' in targets)==allowed
     assert '.local/share/forgejo/private/app.ini' not in targets
 
 class HttpsResponse:
