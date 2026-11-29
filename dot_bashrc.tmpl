@@ -2,6 +2,12 @@
 # Keep Omarchy's shell integrations, then select the chezmoi-managed agents.
 [[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
 export PATH="$HOME/.local/bin:$PATH"
+
+# Google Cloud SDK: the standalone SDK follows local wrappers and precedes everything else.
+if [ -x "$HOME/google-cloud-sdk/bin/gcloud" ]; then
+    export PATH="$HOME/google-cloud-sdk/bin:$PATH"
+fi
+
 for agent in codex opencode herdr wt; do
     if [[ -x "$HOME/.local/bin/$agent" ]]; then
         case "$agent" in

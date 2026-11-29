@@ -658,6 +658,7 @@ install-nerd-fonts.sh
 !configure-desktop-startup.sh
 !start-omarchy-deskflow.sh
 !setup-blackarch.sh
+!bootstrap-gcloud.sh
 !setup-shell-tooling.sh
 !.config/atuin/config.toml
 .config/atuin/*

@@ -13,13 +13,14 @@ DATA = {
     "name": "Test User",
     "email": "test@example.com",
     "atuin_sync_address": "https://api.atuin.sh",
-    "chezmoi": {"os": "linux", "arch": "arm64", "homeDir": "/home/test"},
+    "chezmoi": {"os": "linux", "arch": "arm64", "homeDir": "/home/test", "hostname": "test"},
 }
 TARGETS = {
     ".bashrc", ".ssh/config", ".config/hypr/bindings.lua", ".config/hypr/input.lua", ".config/hypr/xdph.conf",
     ".config/kitty/kitty-query.py", ".config/kitty/kitty.conf",
     ".config/kitty/load-snapshot.py", ".config/kitty/mocha.conf",
     ".config/kitty/save-workspace.py", ".config/xdg-terminals.list",
+    "bootstrap-gcloud.sh",
     ".config/omarchy-apps/recipes.json", ".config/omarchy-apps/repository.txt",
     ".config/rustdesk-client/server.json", ".local/bin/omarchy-apps",
     ".local/bin/omarchy-rustdesk-client-setup",

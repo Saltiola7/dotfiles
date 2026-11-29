@@ -25,16 +25,19 @@ bootstrap; this slice only moves the shared baseline archive.
 
 ## Baseline
 
-| Archive | `uname` | Version | SHA-256 |
+| Archive | `uname` | Version | SHA-256 of the versioned archive |
 |---|---|---|---|
-| `google-cloud-cli-594.0.1-darwin-arm.tar.gz` | `Darwin:arm64` | 594.0.1 | `be292eb43820dbf4b2641f33e225a4ddc0255fe980a91d6fcb93f75e6a7d3e63` |
-| `google-cloud-cli-594.0.1-linux-arm.tar.gz` | `Linux:aarch64` | 594.0.1 | `af2086c0b506282003f2392d9387d909201d0f64854900f3143f843347528814` |
-| `google-cloud-cli-594.0.1-linux-x86_64.tar.gz` | `Linux:x86_64` | 594.0.1 | `c6fdba4cb1551b0da7c1d744eb0dfaf68b59861238d6a6b5ef6bad1ba596b567` |
+| `google-cloud-cli-594.0.1-darwin-arm.tar.gz` | `Darwin:arm64` | 594.0.1 | `2e51f02d41d0d5f405e64f4db55f75dbc71de0c92ee4172c67a3d418427775a1` |
+| `google-cloud-cli-594.0.1-linux-arm.tar.gz` | `Linux:aarch64` | 594.0.1 | `ab9d36381e5e1de6efb4969ffa71d5c9b4765b7d4a534542dcb0360c062fbbe6` |
+| `google-cloud-cli-594.0.1-linux-x86_64.tar.gz` | `Linux:x86_64` | 594.0.1 | `8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d` |
 
-Source: Google's install page, read on 2026-11-28; `linux-arm` is Google's name
-for 64-bit ARM. Re-read that page before implementation: it lists checksums for
-the current release only, so a newer release changes the version and all three
-values together.
+Source: each versioned archive downloaded from `dl.google.com` on 2026-11-29;
+`linux-arm` is Google's name for 64-bit ARM. Google's install page publishes
+checksums for its unversioned downloads, whose bytes differ from the versioned
+objects by eight bytes. Each unversioned download matched the page, and each
+versioned archive's extracted content was identical to it. Before pinning a
+new release, repeat both checks and compute the pin from the versioned
+archive; never copy it from the page.
 
 ## Decisions
 

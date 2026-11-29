@@ -13,6 +13,7 @@ ROOT = Path(__file__).parents[1]
     ("bash", "dot_common_profile.tmpl"),
     ("zsh", "dot_common_profile.tmpl"),
     ("zsh", "dot_zprofile.tmpl"),
+    ("bash", "dot_bashrc.tmpl"),
 ])
 @pytest.mark.parametrize("sdk_state", ["executable", "missing", "nonexecutable"])
 def test_sdk_precedence_with_inherited_path(tmp_path, shell, profile, sdk_state):
