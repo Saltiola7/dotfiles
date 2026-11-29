@@ -10,7 +10,7 @@ ROOT = Path(__file__).parents[1]
 CHEZMOI = shutil.which("chezmoi")
 FLAG = "--force-renderer-accessibility=complete"
 MODIFIER = ROOT / "private_dot_config/modify_chrome-flags.conf"
-ENVIRONMENT = ROOT / "private_dot_config/uwsm/env.d/95-browser-accessibility"
+ENVIRONMENT = ROOT / "private_dot_config/uwsm/env.d/private_95-browser-accessibility"
 CHROME = {".config/chrome-flags.conf", ".config/uwsm/env.d/95-browser-accessibility"}
 GCLOUD = {"bootstrap-gcloud.sh", ".local/bin/gcloud"}
 
