@@ -407,6 +407,7 @@ def test_plan_refuses_an_unusable_repository_or_runtime(tree, monkeypatch, capsy
     ("[security]\nSECRET_KEY = SENSITIVE\n", "does not declare [repository] ROOT"),
     ("[repository]\nROOT = relative/SENSITIVE\n", "must be an absolute path"),
     ("[repository]\nROOT = /missing/SENSITIVE\n", "the repository root is missing"),
+    ("RUN_USER = someone\nAPP_NAME = Personal Forgejo\n[security]\nSECRET_KEY = SENSITIVE\n", "does not declare [repository] ROOT"),
 ])
 def test_plan_refuses_a_configuration_without_a_usable_repository_root(tree, monkeypatch, capsys, text, reason):
     app = tree.home / ".local/share/forgejo/private/app.ini"
@@ -416,6 +417,22 @@ def test_plan_refuses_a_configuration_without_a_usable_repository_root(tree, mon
     line = refused(run(monkeypatch, capsys, tree, *planning()))
     assert reason in line and "sensitive-fragment" not in line
     assert app.read_text() == text
+
+
+def test_plan_reads_the_configuration_exactly_as_the_setup_command_writes_it(tree, monkeypatch, capsys):
+    """The setup command writes keys before the first section; that real layout must read like the simplified one."""
+    loader = SourceFileLoader("pi_forgejo_setup", str(ROOT / "dot_local/bin/executable_pi-forgejo-setup"))
+    setup = module_from_spec(spec_from_loader(loader.name, loader))
+    loader.exec_module(setup)
+    repositories = tree.base / "elsewhere/repositories"
+    text = setup.make_config(tree.home, "node.private.ts.net", {"secret": "s", "internal": "i", "lfs": "l"})
+    text = text.replace(f"ROOT = {tree.home / '.local/share/forgejo/repositories'}", f"ROOT = {repositories}")
+    assert not text.startswith("[") and "\n[" in text  # keys really precede the first section
+    app = tree.home / ".local/share/forgejo/private/app.ini"
+    app.write_text(text)
+    app.chmod(0o600)
+    plan = json.loads(run(monkeypatch, capsys, tree, *planning()).out)
+    assert plan["repository_path"] == str(tree.repository_path)
 
 
 @pytest.mark.parametrize("repository", ["../handbook", "developer", "developer/", "a/b/c", ".hidden/handbook",

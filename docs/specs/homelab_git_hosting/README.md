@@ -192,7 +192,9 @@ already has.
 
 Every action resolves the repository from Forgejo's own configuration: the
 repository path is read from `[repository] ROOT` in the private `app.ini`,
-never from a fixed root. The operator names the repository as `owner/name`,
+never from a fixed root. The file is read exactly as the setup command writes
+it, including the keys it places before the first section. The operator names the
+repository as `owner/name`,
 exactly as it appears on disk.
 
 `plan_sha256` is the SHA-256 of the canonical JSON (sorted keys, no

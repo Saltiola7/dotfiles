@@ -1,5 +1,17 @@
 # Changes
 
+## FORGEJO-GUARD-INI-001 — Read the real Forgejo configuration
+
+The first application on the Forgejo host refused the real `app.ini` with
+"does not declare [repository] ROOT". The setup command writes keys before
+the first section, and the stock configuration parser rejects that layout
+without a default section; the installer's tests had built a simpler file.
+The installer now reads a default section in front, and one test builds the
+configuration with the setup command's own function. Applying the guard file
+to a new host also needs its two parent directories among the applied
+targets. Found while applying the merged guard on the host; no guard is
+installed on any repository yet.
+
 ## FORGEJO-GUARD-001 — 2026-11-29
 
 Added the maintained exact-base receive guard and its owner-only harness
