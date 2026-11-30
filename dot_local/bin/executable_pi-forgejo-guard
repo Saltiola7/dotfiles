@@ -162,7 +162,9 @@ def repository_root(config: Path, uid: int) -> str:
     data, _ = read_file(config, uid, "the Forgejo configuration", private=True)
     parser = configparser.ConfigParser(interpolation=None, strict=False)
     try:
-        parser.read_string(data.decode("utf-8"))
+        # The setup command writes keys before the first section. The stock parser
+        # rejects that layout without a default section, where those keys are harmless.
+        parser.read_string("[DEFAULT]\n" + data.decode("utf-8"))
         value = parser.get("repository", "ROOT").strip()
     except (UnicodeDecodeError, configparser.Error):
         raise Refusal("the Forgejo configuration does not declare [repository] ROOT") from None
