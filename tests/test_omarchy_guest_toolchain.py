@@ -63,3 +63,15 @@ def test_guest_targets_are_managed_only_on_the_try_omarchy_guest():
     for other in (profile("omarchy", "linux", "arm64"), profile("omarchy", "linux", "amd64"),
                   profile("mac-mini", "darwin", "arm64"), profile("macbook", "darwin", "arm64")):
         assert not CHROME & managed(other), other["machine_type"]
+
+
+@pytest.mark.skipif(CHEZMOI is None, reason="chezmoi renders the host profile")
+@pytest.mark.parametrize("machine", ["omarchy", "omarchy-try"])
+@pytest.mark.parametrize(
+    ("system", "arch", "included"),
+    [("linux", "amd64", True), ("linux", "arm64", True),
+     ("linux", "arm", False), ("darwin", "arm64", False)],
+)
+def test_databricks_bootstrap_is_scoped_to_supported_omarchy_hosts(machine, system, arch, included):
+    assert ("bootstrap-databricks.sh" in managed(profile(machine, system, arch))) == included
+    assert "bootstrap-databricks.sh" not in managed(profile("mac-mini", "darwin", "arm64"))

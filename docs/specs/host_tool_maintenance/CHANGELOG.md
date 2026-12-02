@@ -1,5 +1,14 @@
 # Host maintenance changelog
 
+## 2026-12-02 — OMARCHY-DATABRICKS-CLI-001
+
+- Add a missing-only Databricks CLI v1.20.0 bootstrap for Omarchy and Try
+  Omarchy on ARM64 and x86_64. Pin the official release archives and preserve
+  existing CLI installations and profiles.
+- Validate architecture selection, checksum refusal, concurrent publication
+  and chezmoi profile scope in isolated tests. Source-only draft PR to `main`;
+  managed live apply and OAuth qualification are separate.
+
 ## 2026-11-29 — OMARCHY-GUEST-TOOLCHAIN-001
 
 - Personal source includes the Try Omarchy guest for one explicit slice. gcloud

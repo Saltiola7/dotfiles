@@ -1,5 +1,8 @@
 {{/* omarchy-common: every Omarchy-family machine (bare metal + try-omarchy guest) */}}
 {{- $omarchyCommon := or (eq .machine_type "omarchy") (eq .machine_type "omarchy-try") -}}
+{{ if not (and $omarchyCommon (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "arm64") (eq .chezmoi.arch "amd64"))) -}}
+bootstrap-databricks.sh
+{{ end -}}
 {{ if not (and (eq .machine_type "omarchy-try") (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64")) -}}
 .local/bin/gcloud
 {{ end -}}
@@ -159,6 +162,7 @@ apply-omarchy-theme.sh
 !.local/state/omarchy/indicators/stay-awake
 !setup-shell-tooling.sh
 !bootstrap-gcloud.sh
+{{ if and (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "arm64") (eq .chezmoi.arch "amd64")) }}!bootstrap-databricks.sh{{ end }}
 !.config/atuin/config.toml
 .config/atuin/*
 !.config/atuin/
@@ -684,6 +688,7 @@ install-nerd-fonts.sh
 !start-omarchy-deskflow.sh
 !setup-blackarch.sh
 !bootstrap-gcloud.sh
+{{ if and (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "arm64") (eq .chezmoi.arch "amd64")) }}!bootstrap-databricks.sh{{ end }}
 !setup-shell-tooling.sh
 !.config/atuin/config.toml
 .config/atuin/*
