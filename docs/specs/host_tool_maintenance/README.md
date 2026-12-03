@@ -51,6 +51,10 @@ the Omarchy branch of dot_bashrc.tmpl, the guest allowlist in .chezmoiignore,
 affected tests and this context's documentation. It does not authenticate, add
 components, replace an existing SDK or touch installed macOS SDKs.
 
+On Linux ARM64 and x86_64, the `omarchy` and `omarchy-try` roles also manage
+`bootstrap-databricks.sh`. The bootstrap owns only the portable Databricks CLI;
+workspace bindings, profiles, and OAuth remain private.
+
 ## Behavior and contract
 
 | Given | When | Required outcome |
@@ -63,9 +67,18 @@ components, replace an existing SDK or touch installed macOS SDKs.
 | Omarchy Linux host, standalone SDK executable | Omarchy `.bashrc` starts, interactive or not | `HOME/google-cloud-sdk/bin` is selected after `~/.local/bin` and ahead of every other entry, including when inherited later in PATH |
 | Omarchy Linux host, SDK absent | Hook runs | The pinned archive for that architecture is verified, staged in isolation and published; see features/host-sdk-linux.md |
 | Omarchy Try ARM64 guest | `bootstrap-gcloud.sh` | gcloud resolves to the checksum-pinned versioned Linux ARM archive under HOME/google-cloud-sdk through `~/.local/bin/gcloud`; no sudo, package refresh or system update |
+| Supported Omarchy host with no Databricks CLI | `bootstrap-databricks.sh` runs | Verify the official v1.20.0 archive against the pinned architecture-specific SHA-256, probe the staged CLI in an isolated home, and publish `~/.local/bin/databricks` only if the path is still absent |
+| Existing Databricks CLI or conflicting destination | Bootstrap runs | Preserve an existing executable; fail without replacement on a conflicting non-executable path |
+| Download, integrity check, or staging fails | Bootstrap runs | Return failure, leave the destination unchanged, and discard the private staging directory |
 | Omarchy Try guest | chezmoi applies | `chrome-flags.conf` gains `--force-renderer-accessibility=complete` once, and the session exports `GNOME_ACCESSIBILITY=1`; Chrome then registers with Linux accessibility when it starts |
 | Omarchy Try guest | The flag is already present, or another machine role applies | The flags file and the session environment are left unchanged |
 | Other Linux/guest overlay | Configuration renders | No SDK activation; the existing route remains unchanged |
+
+Databricks bootstrap rollout uses a scoped chezmoi apply after source review.
+Check `databricks version`; an existing CLI should need no download. The
+maintainer updates the release and both archive hashes together. Updates to
+existing CLIs stay with their existing owner. To retire the bootstrap, remove
+the hook from the managed source; the binary and user profile remain in place.
 
 Use native PATH assignment guarded by executable presence. Avoid adding aliases,
 functions, wrappers or installing dependencies. Do not source the full interactive
