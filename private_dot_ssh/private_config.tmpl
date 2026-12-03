@@ -12,6 +12,11 @@ Include {{ .chezmoi.homeDir }}/.colima/ssh_config
 # This won't be added again if you remove it.
 Include {{ .chezmoi.homeDir }}/.orbstack/ssh/config
 {{ end -}}
+{{ if stat (joinPath .chezmoi.homeDir ".ssh/tailnet-hosts.conf") -}}
+# Private tailnet overrides precede the defaults: OpenSSH uses the first value.
+Match all
+Include tailnet-hosts.conf
+{{ end -}}
 Host try-omarchy
     HostName omarchy-1
     User tis
