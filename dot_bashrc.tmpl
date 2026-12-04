@@ -25,12 +25,14 @@ source "$OMARCHY_PATH/default/bash/rc"
 # Shell tooling hooks load before ble.sh: fzf's bash hook binds with
 # readline-8.1 directives (emacs/vi-editing-mode) that ble.sh's bind
 # emulation rejects with a warning each; before ble they hit real
-# readline silently. atuin/direnv register precmd hooks, no binds.
+# readline silently.
 [ -x "$(command -v direnv)" ] && eval "$(direnv hook bash)"
 [ -x "$(command -v fzf)" ] && source <(fzf --bash)
 # ble.sh after all plain-readline setup, same reason as the hooks above.
-if [[ -z ${BLE_VERSION-} && -r "$HOME/.local/share/blesh/ble.sh" ]]; then
-    source "$HOME/.local/share/blesh/ble.sh" --noattach
+# Use the provisioned release only; older flat installs break Atuin capture.
+if [[ -z ${BLE_VERSION-} && -r "$HOME/.local/share/blesh/current/ble.sh" &&
+      -r "$HOME/.local/share/blesh/current/contrib/integration/bash-preexec.bash" ]]; then
+    source "$HOME/.local/share/blesh/current/ble.sh" --noattach
 fi
 # Mise changes PATH on each prompt; the functions above keep agent ownership stable.
 export PATH="$HOME/.local/bin:$PATH"
