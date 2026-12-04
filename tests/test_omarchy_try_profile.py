@@ -1,8 +1,12 @@
 """Try Omarchy reuses personal settings without taking over guest integration."""
+import hashlib
 import importlib.machinery
 import importlib.util
 import json
+import os
+import re
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -96,6 +100,55 @@ def render(path, data=None):
 
 def test_exact_guest_ownership_excludes_hardware_and_ai():
     assert set(chezmoi("managed", "--include", "files,scripts,symlinks").splitlines()) == TARGETS
+
+
+def test_shell_tooling_upgrades_existing_blesh_without_a_tty(tmp_path):
+    home = tmp_path / "home"
+    blesh = home / ".local/share/blesh"
+    blesh.mkdir(parents=True)
+    (blesh / "ble.sh").write_text("legacy")
+
+    release = tmp_path / "fixture-release"
+    integration = release / "contrib/integration"
+    integration.mkdir(parents=True)
+    (release / "ble.sh").write_text("new")
+    (integration / "bash-preexec.bash").touch()
+    archive = tmp_path / "release.tar.xz"
+    with tarfile.open(archive, "w:xz") as tar:
+        tar.add(release, arcname=release.name)
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for name, body in {"pacman": "exit 0", "curl": 'cp "$ARCHIVE" "$3"'}.items():
+        stub = bin_dir / name
+        stub.write_text(f"#!/bin/bash\n{body}\n")
+        stub.chmod(0o755)
+    env = {**os.environ, "HOME": str(home), "ARCHIVE": str(archive),
+           "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+    script = render("run_onchange_after_setup-shell-tooling.sh.tmpl")
+    checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+    fixture_script = re.sub(r"^BLESH_SHA256='[a-f0-9]{64}'$",
+                            f"BLESH_SHA256='{checksum}'", script, flags=re.M)
+
+    def install(script):
+        return subprocess.run(["bash", "-c", script], stdin=subprocess.DEVNULL, env=env,
+                              capture_output=True, text=True, timeout=10)
+
+    current = blesh / "current"
+    assert install(script).returncode != 0
+    assert not current.exists()
+    assert not list(blesh.glob(".install.*"))
+    result = install(fixture_script)
+    assert result.returncode == 0, result.stderr
+    assert current.is_symlink()
+    assert (current / "ble.sh").read_text() == "new"
+    assert (current / "contrib/integration/bash-preexec.bash").is_file()
+    assert (blesh / "ble.sh").read_text() == "legacy"
+
+    archive.unlink()
+    result = install(fixture_script)
+    assert result.returncode == 0, result.stderr
+    assert (current / "ble.sh").read_text() == "new"
 
 
 def test_keyboard_is_finnish_without_replacing_try_devices():

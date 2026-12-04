@@ -4,28 +4,44 @@
 # (pinned release tarball to ~/.local/share/blesh, no sudo). ble.sh provides
 # line editing and autocomplete only; the minimal prompt is untouched.
 set -euo pipefail
-if [[ ! -t 0 ]]; then
-    echo "[shell-tooling] Run chezmoi apply from a terminal for the sudo prompt." >&2
-    exit 0
-fi
 
 if ! pacman -Q atuin >/dev/null 2>&1 || ! pacman -Q direnv >/dev/null 2>&1 \
    || ! pacman -Q fzf >/dev/null 2>&1; then
+    if [[ ! -t 0 ]]; then
+        echo "[shell-tooling] Run chezmoi apply from a terminal for the sudo prompt." >&2
+        exit 1
+    fi
     echo "==> Installing atuin direnv fzf"
     sudo pacman -S --needed --noconfirm atuin direnv fzf
 fi
 
-BLESH_TAG="${BLESH_TAG:-v0.3.4}"
-BLESH_VER="${BLESH_TAG#v}"
+# Atuin's Bash capture needs the bash-preexec bridge in ble.sh 0.4.
+BLESH_RELEASE='ble-nightly-20261031+fb1811e'
+BLESH_SHA256='7158c363dc1a0c3858a2d4018d300b7e6b04bd75712b6315954b85118f1e407c'
 BLESH_DIR="$HOME/.local/share/blesh"
-if [[ ! -f "$BLESH_DIR/ble.sh" ]]; then
-    echo "==> Installing ble.sh $BLESH_TAG"
-    tmp=$(mktemp -d)
-    curl -fsSL -o "$tmp/ble.tar.xz" \
-        "https://github.com/akinomyoga/ble.sh/releases/download/$BLESH_TAG/ble-$BLESH_VER.tar.xz"
+if [[ $(readlink -- "$BLESH_DIR/current" || :) != "$BLESH_RELEASE" ||
+      ! -r "$BLESH_DIR/current/ble.sh" ||
+      ! -r "$BLESH_DIR/current/contrib/integration/bash-preexec.bash" ]]; then
     mkdir -p "$BLESH_DIR"
-    tar xJf "$tmp/ble.tar.xz" -C "$BLESH_DIR" --strip-components=1
-    rm -rf "$tmp"
+    tmp=$(mktemp -d "$BLESH_DIR/.install.XXXXXXXX")
+    trap 'rm -rf -- "$tmp"' EXIT
+
+    release_dir="$BLESH_DIR/$BLESH_RELEASE"
+    if [[ ! -e "$release_dir" ]]; then
+        echo "==> Installing $BLESH_RELEASE"
+        curl -fsSL -o "$tmp/ble.tar.xz" \
+            "https://github.com/akinomyoga/ble.sh/releases/download/nightly/$BLESH_RELEASE.tar.xz"
+        printf '%s  %s\n' "$BLESH_SHA256" "$tmp/ble.tar.xz" | sha256sum --check --quiet
+        mkdir "$tmp/release"
+        tar xJf "$tmp/ble.tar.xz" -C "$tmp/release" --strip-components=1
+        mv -T --no-clobber -- "$tmp/release" "$release_dir"
+    fi
+    if [[ ! -r "$release_dir/ble.sh" || ! -r "$release_dir/contrib/integration/bash-preexec.bash" ]]; then
+        echo "[shell-tooling] Incomplete ble.sh release: $release_dir" >&2
+        exit 1
+    fi
+    ln -s -- "$BLESH_RELEASE" "$tmp/current"
+    mv -Tf -- "$tmp/current" "$BLESH_DIR/current"
 fi
 echo "[shell-tooling] ready (atuin/direnv/fzf + ble.sh). New shells pick it up."
 {{ end -}}
