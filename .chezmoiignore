@@ -293,6 +293,8 @@ zz-remote-workspace-nvim.sh
 # Operator-local inputs must never become managed home-directory targets.
 local/
 docs/
+# These packages are installed through Herdr's plugin registry.
+herdr-plugins/
 {{/* Espanso: match trees stay private on every platform and profile. */}}
 **/espanso/match/**
 **/espanso/packages/**
