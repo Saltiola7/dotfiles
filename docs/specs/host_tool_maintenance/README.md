@@ -26,6 +26,9 @@ refreshes to one nonoverlapping CLI query while preserving its existing controls
 The [AeroSpace keymap on Omarchy](features/omarchy-aerospace-keymap.md) resolves
 MEH and HYPER workspace chords per monitor on Omarchy 4.6.
 
+The [Neorg notes contract](features/omarchy-mbp-notes.md) keeps the mbp-omarchy
+notes launcher, bind and Neovim module managed, and nowhere else.
+
 The [Linux standalone SDK contract](features/host-sdk-linux.md) defines the
 shared baseline archive, the Linux bootstrap branches, Omarchy Bash PATH selection
 and the rollout to every Omarchy-family Linux host.

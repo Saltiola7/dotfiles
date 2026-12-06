@@ -1,9 +1,10 @@
 # Host maintenance backlog
 
-- OMARCHY-WORKSPACE-SLOTS-001: contract written. Remaining: bind the MEH and
-  HYPER workspace chords through Omarchy 4.6's per-monitor slots, apply the
-  file, and have the operator check the chords after Hyprland restarts.
-  Final Push tracked in Cycle Record.
+- OMARCHY-WORKSPACE-SLOTS-001: contract written; the cycle also captures the
+  host-only Neorg notes setup (launcher, bind, Neovim module). Remaining: bind
+  the MEH and HYPER workspace chords through Omarchy 4.6's per-monitor slots,
+  apply the file, and have the operator check the chords after Hyprland
+  restarts. Final Push tracked in Cycle Record.
 
 - OMARCHY-GUEST-TOOLCHAIN-001: deployed on the guest (gcloud archive, Chrome
   accessibility flag and session variable). Remaining: Chrome picks both up only

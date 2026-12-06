@@ -29,6 +29,10 @@ replace("ALT + EQUAL", "AeroSpace: grow window", hl.dsp.window.resize({ x = 50, 
 -- Previously the Omarchy root menu.
 replace("SUPER + SPACE", "Application launcher", "omarchy-menu toggle apps")
 {{ if and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname) -}}
+-- Previously Obsidian. The launcher owns the dedicated notes window.
+replace("SUPER + SHIFT + O", "Neorg notes", "omarchy-notes")
+{{ end -}}
+{{ if and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname) -}}
 -- M1: the omarchy brightness pipeline is unreliable for this panel; drive
 -- the DCP backlight (apple-panel-bl) directly and unbind the defaults.
 replace("XF86MonBrightnessUp", "Brightness up", "brightnessctl -d apple-panel-bl set +5%", { locked = true, repeating = true })

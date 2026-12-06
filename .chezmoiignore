@@ -710,6 +710,9 @@ Library/LaunchAgents/dev.dotfiles.mbp-borg-backup.plist
 {{ end }}
 
 {{ if not (and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname)) }}
+.config/nvim/lua/plugins/omarchy-notes.lua
+.config/nvim/lua/omarchy_notes/
+.local/bin/omarchy-notes
 .config/xkb/
 always_mbp-keyboard-layers.sh
 {{ end }}
@@ -743,6 +746,17 @@ always_mbp-keyboard-layers.sh
 !.config/xkb/keymap/
 .config/xkb/keymap/*
 !.config/xkb/keymap/tis.xkb
+!.config/nvim/
+.config/nvim/*
+!.config/nvim/lua/
+.config/nvim/lua/*
+!.config/nvim/lua/plugins/
+.config/nvim/lua/plugins/*
+!.config/nvim/lua/plugins/omarchy-notes.lua
+!.config/nvim/lua/omarchy_notes/
+.config/nvim/lua/omarchy_notes/*
+!.config/nvim/lua/omarchy_notes/**
+!.local/bin/omarchy-notes
 !always_mbp-asahi-hardware.sh
 !always_mbp-keyboard-layers.sh
 !always_disable-fcitx5-mbp.sh

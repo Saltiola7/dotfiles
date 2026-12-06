@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 1.25rem; }
+button { font: inherit; margin: .25rem; }
+#viewport { overflow: auto; height: 52vh; border: 1px solid; touch-action: none; }
+svg { display: block; user-select: none; }
+line { stroke: currentColor; }
+g[data-node] { cursor: pointer; }
+rect { fill: Canvas; stroke: currentColor; }
+g:hover rect { stroke-width: 3; }
+text { fill: CanvasText; font-size: 12px; }
