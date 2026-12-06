@@ -2,6 +2,13 @@
 
 All notable changes to this bounded context.
 
+## Unreleased — MKL-003: upgrade-safe keyboard identity (Discovery)
+
+Specified how to recover the MBP's keyboard layers when a kernel changes
+keyd's device ID. The [contract](README.md#upgrade-safe-keyboard-identity-mkl-003)
+records the separate Fn/quote and trackpad baselines, failure behavior,
+rollback and post-reboot acceptance. Implementation and deployment are pending.
+
 ## Unreleased — MKL-002: keep the pointer still while typing on the MBP
 
 The existing keyboard installer marks `keyd virtual keyboard` internal for
