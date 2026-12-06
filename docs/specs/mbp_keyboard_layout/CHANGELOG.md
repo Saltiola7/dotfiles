@@ -2,12 +2,24 @@
 
 All notable changes to this bounded context.
 
-## Unreleased — MKL-003: upgrade-safe keyboard identity (Discovery)
+## Unreleased — MKL-003: upgrade-safe keyboard identity
 
-Specified how to recover the MBP's keyboard layers when a kernel changes
-keyd's device ID. The [contract](README.md#upgrade-safe-keyboard-identity-mkl-003)
-records the separate Fn/quote and trackpad baselines, failure behavior,
-rollback and post-reboot acceptance. Implementation and deployment are pending.
+Kernel 7.3.0 changed keyd's ID for the built-in Apple SPI keyboard, so the
+pinned `[ids]` entry stopped matching and every tap/hold layer disappeared.
+A root resolver now joins the udev-identified keyboard node to keyd's device
+records, validates the selector with `keyd check`, installs it atomically and
+reloads keyd on apply and at device arrival. The installer carries the
+deployed Fn passthrough, Fn bridge, quote timeout and XKB levels, and adopts
+or migrates the installed bindings without discarding local edits.
+
+- Validation: 48 keyboard tests, red first; 1312-test full suite with one
+  unrelated arm64-only failure; real `keyd check`; GitHub Tests workflow on
+  the feature branch. No gate exceptions.
+- Deployed on mbp-omarchy 2026-12-05. After the reboot keyd matched the
+  keyboard with both trackpads ignored, and udev started the resolver twice
+  at boot without a rewrite. Operator 2026-12-06: keyd functionality works.
+- Gate commits `8aacec9`, `2466fd9`, `01baeb5` and the ledger commit. Draft
+  PR into `main`.
 
 ## Unreleased — MKL-002: keep the pointer still while typing on the MBP
 

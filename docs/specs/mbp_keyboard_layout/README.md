@@ -1,6 +1,6 @@
 # MBP Built-in Keyboard Layout
 
-**Status:** [MKL-003](#upgrade-safe-keyboard-identity-mkl-003) Discovery ready for implementation. MKL-001 deployed; MKL-002 trackpad qualification still needs a fresh-session typing check.
+**Status:** [MKL-003](#upgrade-safe-keyboard-identity-mkl-003) implemented, deployed on mbp-omarchy 2026-12-05 and confirmed after a reboot; draft PR into `main`. MKL-001 deployed; MKL-002 trackpad qualification still needs a fresh-session typing check.
 **Created:** 2026-11-18
 **Last updated:** 2026-12-05
 
@@ -404,6 +404,12 @@ pointer tuning and display brightness are out of scope.
    device/typing checks. Do not restore the stale suffix or remove the Fn
    bridge/libinput configuration to undo device selection.
 
+**Deploy from a terminal.** On mbp-omarchy run
+`chezmoi -S <checkout with this change> apply "$HOME/always_mbp-keyboard-layers.sh"`.
+It installs the resolver, adopts the installed bindings and moves only the
+`[ids]` entry. `sudo systemctl start keyd-mbp-keyboard-identity.service`
+exercises the unit before the reboot check.
+
 ### Trackpad protection while typing
 
 On the `omarchy` profile with a hostname starting `mbp-omarchy`, the keyboard
@@ -462,18 +468,22 @@ keymap reference and Fn policy and restoring the earlier `us,fi` +
 ## Gate Ledger
 
 **[MKL-003 applicability plan](MKL-003.plan.json)** (`elevated`, draft PR).
-The [identity contract and acceptance checks](#upgrade-safe-keyboard-identity-mkl-003)
-are ready. No implementation or deployment evidence yet; no gate exceptions.
+Gate commits `8aacec9`, `2466fd9`, `01baeb5` and the ledger commit; no gate
+exceptions.
 
-| Gate | Applicability | Result / evidence still needed |
-|---|---|---|
-| Domain, Behavior, Spec, Contract | Required | Documented here; selection, migration and recovery specified. |
-| Test-driven implementation, Refactor | Required | Pending: fixtures, off-host render and affected regression tests. |
-| Review/Integrate | Required | Pending: review privileged matching and input privacy; required CI and integration. |
-| Release | Not applicable | Chezmoi source; no versioned package. |
-| Deploy | Required | Pending: scoped MBP apply and physical post-reboot acceptance. |
-| Operate | Required | Pending: demonstrate idempotent re-entry, actionable failure and recovery. |
-| Maintain/Retire | Required | Pending: verify scoped rollback and document a retry after device or keyd changes. |
+| Gate | Applicability | Status | Evidence |
+|---|---|---|---|
+| Domain | Required | Passed | Terms, boundaries and the selection contract in this README. |
+| Behavior | Required | Passed | Transition table for selection, migration, recovery and conflict. |
+| Spec | Required | Passed | Resolver interface: installed paths, `lookup` and `ensure`. |
+| Contract | Required | Passed | Migration baselines, acceptance checks and rollback; 20 links and anchors resolve. |
+| Test-driven implementation | Required | Passed | 48 keyboard tests red first (pinned ID, missing quote level, no resolver), then green; real `keyd check`; lookup and ensure run against the live system on a copy of the config. |
+| Refactor | Required | Passed | Spec, installer, resolver and keymap agree; no pinned ID, no debug leftovers. |
+| Review/Integrate | Required | Passed | GitHub Tests workflow 47614620379 on `01baeb5`; cycle diff inside the context; the resolver logs no monitor stream and writes only its staging directory and config. |
+| Release | Not applicable | — | Chezmoi source; no versioned package. |
+| Deploy | Required | Passed | Applied on mbp-omarchy 2026-12-05. After the reboot keyd matched `05ac:0341:dac4f95d` from `/etc/keyd/mbp.conf` and ignored both trackpads; deployed resolver, rule and unit equal the commit. Operator 2026-12-06: keyd functionality works. The same day the operator reported MEH plus a number landing on the last workspace: the chord reaches Hyprland and fires the AeroSpace bind, which still focuses absolute workspace IDs from before Omarchy 4.6's per-monitor workspace blocks. That belongs to `host_tool_maintenance`, not to this context. |
+| Operate | Required | Passed | Three service runs (one explicit, two started by udev at boot), all finished, none refused, no rewrite; refusal and recovery paths proven by fixtures. |
+| Maintain/Retire | Required | Passed | keyd matched 2.1 s before the resolver's first boot run finished, so retiring the trigger leaves selection intact; rollback and retry are specified above. |
 
 **[MKL-002 trackpad applicability plan](MKL-002.plan.json)** (historical; routine, draft PR). No requested exceptions.
 
