@@ -1,5 +1,10 @@
 # Host maintenance backlog
 
+- OMARCHY-MBP-PANEL-001: contract, hook, binding and tests in progress. The
+  panel wake was exercised by hand on 7.3.0-7. Remaining: the operator confirms
+  visible brightness after that wake, applies the hook and checks it after a
+  reboot. Final Push tracked in Cycle Record.
+
 - OMARCHY-GUEST-TOOLCHAIN-001: deployed on the guest (gcloud archive, Chrome
   accessibility flag and session variable). Remaining: Chrome picks both up only
   when it starts in a session that has them, so after the next sign-in the

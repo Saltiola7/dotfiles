@@ -23,6 +23,10 @@ proxy, and direct Node ownership of its native lease.
 The [media polling contract](features/media-polling.md) keeps SketchyBar metadata
 refreshes to one nonoverlapping CLI query while preserving its existing controls.
 
+The [MBP panel brightness contract](features/omarchy-mbp-panel-backlight.md)
+keeps the built-in display answering its brightness keys with one
+kernel-independent panel wake per session.
+
 The [Linux standalone SDK contract](features/host-sdk-linux.md) defines the
 shared baseline archive, the Linux bootstrap branches, Omarchy Bash PATH selection
 and the rollout to every Omarchy-family Linux host.
