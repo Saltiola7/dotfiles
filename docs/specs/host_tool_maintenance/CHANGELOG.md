@@ -1,5 +1,18 @@
 # Host maintenance changelog
 
+## 2026-12-06 — OMARCHY-MBP-PANEL-001
+
+- Keep the MBP panel answering its brightness keys across kernel updates. The
+  earlier hook ran only on 7.2.11-14, so the 7.3.0-7 update silently retired it
+  and the keys dimmed just the Touch Bar. The hook now wakes the panel once per
+  session on any kernel, and the keys stay on Omarchy's display command for
+  eDP-1. Supersedes PR #126, closed as superseded.
+- Validation: 19 daily-driver tests, red first; GitHub Tests workflow 47618614888;
+  one manual wake and one unattended wake at boot on 7.3.0-7, both confirmed
+  by the operator. No gate exceptions.
+- Gate commits `365f366`, `aa0d0a9`, `134003e` and the closing commits. Draft
+  PR into `main`; the hook is already applied on mbp-omarchy.
+
 ## 2026-12-02 — OMARCHY-DATABRICKS-CLI-001
 
 - Add a missing-only Databricks CLI v1.20.0 bootstrap for Omarchy and Try

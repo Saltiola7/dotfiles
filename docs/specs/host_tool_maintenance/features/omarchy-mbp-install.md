@@ -40,8 +40,10 @@ macOS home written over SSH to a homelab disk, not a clone.
 - Wi-Fi dead after install: an Intel-Mac quirk script can write
   `/etc/modprobe.d/brcmfmac.conf` on Apple Silicon Broadcom chips
   (upstream #7439). Fix: remove the file and reload `brcmfmac`.
-- Brightness slider no-op: point `OMARCHY_BACKLIGHT_PATH` at the real
-  `apple-panel-bl` device (upstream #8125).
+- Brightness keys dim the Touch Bar but not the screen: the panel ignores
+  writes until it is powered down and up once. The
+  [panel brightness contract](omarchy-mbp-panel-backlight.md) owns the boot
+  hook that does this on every kernel.
 - Audio stuck after resume: `systemctl --user restart wireplumber`
   (PipeWire teardown defect, upstream #10858).
 - Built-in mic silence on 4.5.0-rc3 on J293 was reported (upstream #17602);
@@ -111,6 +113,9 @@ all lives in the repo:
   keyboard backlight forced off at boot, and tiny-dfr for the Touch Bar
   (must start before the compositor; the unit is wanted by
   multi-user.target). Run it from a terminal; re-login afterwards.
+- Display brightness: the keys go through Omarchy for `eDP-1`, and the
+  `mbp-panel-backlight` post-boot hook wakes the panel; see the
+  [panel brightness contract](omarchy-mbp-panel-backlight.md).
 - dotfiles-ai: clone to `~/Projects/dotfiles-ai`, config at
   `~/.config/dotfiles-ai/chezmoi.toml` (state root
   `/var/lib/dotfiles-ai/tis`), then `dotfiles-ai-omarchy-setup` from a

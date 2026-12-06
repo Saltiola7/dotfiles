@@ -1,5 +1,10 @@
 # Host maintenance backlog
 
+- OMARCHY-MBP-PANEL-001: done 2026-12-06. Hook deployed on mbp-omarchy; the
+  operator confirmed the keys after a manual wake, and the next reboot woke
+  the panel unattended. Remaining: merge the draft PR; PR #126 is closed as
+  superseded. Final Push tracked in Cycle Record.
+
 - OMARCHY-WORKSPACE-SLOTS-001: contract written; the cycle also captures the
   host-only Neorg notes setup (launcher, bind, Neovim module). Remaining: bind
   the MEH and HYPER workspace chords through Omarchy 4.6's per-monitor slots,
