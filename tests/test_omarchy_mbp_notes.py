@@ -7,7 +7,6 @@ configuration ships to other machine types and must not load this plugin.
 import json
 import os
 import shutil
-import stat
 import subprocess
 from pathlib import Path
 
@@ -85,7 +84,8 @@ def test_notes_launcher_opens_one_dedicated_notes_window():
     assert script.startswith("#!/usr/bin/env bash\n")
     subprocess.run(["bash", "-n"], input=script, text=True, check=True)
     assert "kitty --class omarchy-neorg-notes --title 'Neorg Notes' nvim +NotesHome" in script
-    assert oct(stat.S_IMODE((ROOT / LAUNCHER_REL).stat().st_mode)) == "0o755"
+    assert subprocess.run(["git", "-C", str(ROOT), "ls-files", "-s", "--", LAUNCHER_REL], capture_output=True,
+                         text=True, check=True).stdout.split()[0] == "100755"  # a checkout applies the umask
 
 
 def test_neovim_module_compiles_without_running():
