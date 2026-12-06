@@ -1,0 +1,17 @@
+#!/bin/bash
+# J293 on Aurora: the bootloader hands DCP a panel that accepts brightness
+# writes without changing its light output until DCP has powered the panel
+# down and up once. Seen on 7.2.11-14 and 7.3.0-7. This carries no kernel
+# condition: the earlier release pin silently retired the hook at the next
+# update. Contract: docs/specs/host_tool_maintenance/features/omarchy-mbp-panel-backlight.md
+stamp=${XDG_RUNTIME_DIR:?}/mbp-panel-backlight-ready
+[[ ! -e $stamp ]] || exit 0
+hyprctl monitors -j | jq -e 'any(.[]; .name == "eDP-1" and .dpmsStatus)' >/dev/null || exit 0
+
+panel_on() { hyprctl dispatch 'hl.dsp.dpms({ action = "enable", monitor = "eDP-1" })'; }
+trap panel_on EXIT
+hyprctl dispatch 'hl.dsp.dpms({ action = "disable", monitor = "eDP-1" })' || exit 1
+sleep 2
+panel_on || exit 1
+trap - EXIT
+touch "$stamp"

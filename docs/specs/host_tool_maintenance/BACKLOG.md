@@ -1,10 +1,9 @@
 # Host maintenance backlog
 
-- OMARCHY-GUEST-TOOLCHAIN-001: deployed on the guest (gcloud archive, Chrome
-  accessibility flag and session variable). Remaining: Chrome picks both up only
-  when it starts in a session that has them, so after the next sign-in the
-  operator restarts Chrome and confirms `work-auth login` still confirms the
-  account. Final Push tracked in Cycle Record.
+- OMARCHY-MBP-PANEL-001: done 2026-12-06. Hook deployed on mbp-omarchy; the
+  operator confirmed the keys after a manual wake, and the next reboot woke
+  the panel unattended. Remaining: merge the draft PR; PR #126 is closed as
+  superseded. Final Push tracked in Cycle Record.
 
 - HP-VIRTUALIZATION-001: declared and rehearsed off-host (#127). Remaining: the
   operator enables Virtualization Technology in BIOS Setup, reboots, reruns
