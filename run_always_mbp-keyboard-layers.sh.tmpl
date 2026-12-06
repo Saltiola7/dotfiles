@@ -209,7 +209,8 @@ lookup() {
 # change; the installer passes its managed template and merged main's bindings.
 ensure() {
     local work body carried='' selector status=0 conflict= check_output
-    mkdir -p -- "$(dirname "$conf")"
+    # A coldplug run can precede tmpfiles, so both directories are created here.
+    mkdir -p -- "$(dirname "$conf")" "$(dirname "$lock")"
     exec 9>"$lock" || die "cannot open $lock"
     flock -w 15 9 || die "another resolver run holds $lock"
     work=$(mktemp -d "$(dirname "$conf")/.mbp.conf.XXXXXX")

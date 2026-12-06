@@ -371,9 +371,10 @@ class Lab:
         (self.root / name).touch()
 
     def run(self, *args):
+        # The lock directory does not exist yet, as at early boot before tmpfiles.
         return subprocess.run(
             ["bash", str(self.root / "resolver"), *args, "--conf", str(self.conf),
-             "--sysfs", str(self.root / "sys"), "--lock", str(self.root / "lock"),
+             "--sysfs", str(self.root / "sys"), "--lock", str(self.root / "run" / "lock" / "identity.lock"),
              "--monitor-timeout", "0.5"],
             env={**os.environ, "KEYD_LAB": str(self.root),
                  "PATH": f"{self.root / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}"},

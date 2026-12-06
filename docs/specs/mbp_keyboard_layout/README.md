@@ -325,8 +325,9 @@ the resolver owns the selector, the installer owns the managed bindings, and
    vendor and product, and no other record may carry the same full ID.
 
 `ensure` takes `--conf`, `--sysfs`, `--lock` and `--monitor-timeout` only so the
-tests can point it at fixtures; the units pass nothing. It holds
-`/run/lock/keyd-mbp-keyboard-identity.lock` and then:
+tests can point it at fixtures; the units pass nothing. It creates the lock's
+directory when a coldplug run precedes tmpfiles, holds
+`/run/lock/keyd-mbp-keyboard-identity.lock`, and then:
 
 1. Takes the selector from `lookup`. On failure it keeps the installed
    selector, or none, finishes the run and exits 1 with the reason.
