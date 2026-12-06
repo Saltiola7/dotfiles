@@ -1,7 +1,23 @@
+import json
+import os
+import stat
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+HOOK_REL = "private_dot_config/omarchy/hooks/post-boot.d/mbp-panel-backlight"
+CHEZMOI = {"os": "linux", "arch": "arm64", "homeDir": "/home/test"}
+MBP = {"machine_type": "omarchy", "chezmoi": {**CHEZMOI, "hostname": "mbp-omarchy-tis"}}
+DESK = {"machine_type": "omarchy", "chezmoi": {**CHEZMOI, "hostname": "desk-tis"}}
+
+
+def managed(data):
+    listed = subprocess.run(
+        ["chezmoi", "-S", str(ROOT), "--config", "/dev/null", "--config-format", "toml",
+         "--override-data", json.dumps(data), "managed", "--include", "files,scripts,symlinks"],
+        capture_output=True, text=True, check=True,
+    ).stdout
+    return set(listed.splitlines())
 
 
 def test_borg_backup_targets_mini_with_keepalive_and_guarded_prune():
@@ -61,11 +77,94 @@ def test_fcitx5_autostart_suppressed_on_mbp():
     assert "Hidden=true" in desktop  # fcitx5 feeds apps its own fi/QWERTY layout
 
 
-def test_mbp_binds_brightness_directly_to_dcp_backlight():
+def test_mbp_brightness_keys_target_internal_display_with_osd():
+    # Brightness goes through Omarchy for eDP-1, so the OSD shows each step.
     tmpl = (ROOT / "private_dot_config/hypr/bindings.lua.tmpl").read_text()
     assert 'hasPrefix "mbp-omarchy" .chezmoi.hostname' in tmpl
-    assert "brightnessctl -d apple-panel-bl set +5%" in tmpl
-    assert "XF86MonBrightnessDown" in tmpl
+    for key, step in (("Up", "+5%"), ("Down", "5%-")):
+        assert f'"XF86MonBrightness{key}", "Brightness {key.lower()}", "omarchy-brightness-display --monitor eDP-1 {step}"' in tmpl
+
+
+FAKE_HYPRCTL = r"""#!/bin/bash
+# hyprctl stand-in: answers `monitors -j` from $HYPRCTL_MONITORS and logs calls.
+echo "$*" >> "$HOOK_LOG"
+if [ "$1 $2" = "monitors -j" ]; then printf '%s\n' "$HYPRCTL_MONITORS"; exit 0; fi
+case "$*" in
+    *'"disable"'*) exit 0 ;;
+    *'"enable"'*) [ ! -e "$HOOK_ENABLE_FAILS" ]; exit $? ;;
+esac
+exit 2
+"""
+
+
+class PanelHook:
+    """Run the post-boot hook against a fake hyprctl and a private runtime dir."""
+
+    def __init__(self, root):
+        tools = root / "bin"
+        tools.mkdir()
+        (root / "run").mkdir()
+        for name, body in (("hyprctl", FAKE_HYPRCTL), ("sleep", "#!/bin/bash\nexit 0\n")):
+            (tools / name).write_text(body)
+            (tools / name).chmod(0o755)
+        self.root = root
+        self.log = root / "calls"
+        self.dpms = True
+        self.env = {**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ.get('PATH', '')}",
+                    "XDG_RUNTIME_DIR": str(root / "run"), "HOOK_LOG": str(self.log),
+                    "HOOK_ENABLE_FAILS": str(root / "enable.fails")}
+
+    def run(self):
+        self.env["HYPRCTL_MONITORS"] = f'[{{"name": "eDP-1", "dpmsStatus": {"true" if self.dpms else "false"}}}]'
+        return subprocess.run(["bash", str(ROOT / HOOK_REL)], capture_output=True, text=True, env=self.env)
+
+    def calls(self):
+        return self.log.read_text().splitlines() if self.log.exists() else []
+
+    def stamp(self):
+        return self.root / "run" / "mbp-panel-backlight-ready"
+
+
+DISABLE = 'dispatch hl.dsp.dpms({ action = "disable", monitor = "eDP-1" })'
+ENABLE = 'dispatch hl.dsp.dpms({ action = "enable", monitor = "eDP-1" })'
+
+
+def test_panel_hook_wakes_the_display_once_per_session(tmp_path):
+    hook = PanelHook(tmp_path)
+    result = hook.run()
+    assert (result.returncode, result.stderr) == (0, "")
+    assert hook.calls() == ["monitors -j", DISABLE, ENABLE]
+    assert hook.stamp().exists()
+    hook.log.write_text("")
+    assert hook.run().returncode == 0
+    assert hook.calls() == []  # the stamp short-circuits before any hyprctl call
+
+
+def test_panel_hook_leaves_an_off_display_alone(tmp_path):
+    hook = PanelHook(tmp_path)
+    hook.dpms = False
+    assert hook.run().returncode == 0
+    assert hook.calls() == ["monitors -j"]
+    assert not hook.stamp().exists()
+
+
+def test_panel_hook_tries_the_panel_back_on_when_waking_fails(tmp_path):
+    hook = PanelHook(tmp_path)
+    (tmp_path / "enable.fails").touch()
+    result = hook.run()
+    assert result.returncode != 0
+    assert hook.calls() == ["monitors -j", DISABLE, ENABLE, ENABLE]  # retry from the EXIT trap
+    assert not hook.stamp().exists()
+
+
+def test_panel_hook_wakes_on_every_kernel_and_only_mbp_manages_it():
+    source = (ROOT / HOOK_REL).read_text()
+    assert "uname" not in source  # a release pin silently retired the earlier hook
+    assert oct(stat.S_IMODE((ROOT / HOOK_REL).stat().st_mode)) == "0o755"
+    subprocess.run(["bash", "-n"], input=source, text=True, check=True)
+    target = ".config/omarchy/hooks/post-boot.d/mbp-panel-backlight"
+    assert target in managed(MBP)
+    assert target not in managed(DESK)
 
 
 def test_fcitx5_dbus_activation_masked():
