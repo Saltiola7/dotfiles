@@ -70,10 +70,11 @@ context owns the table; revise it when the hook's trigger or recovery changes.
 ## Contract
 
 - `private_dot_config/omarchy/hooks/post-boot.d/mbp-panel-backlight` (mode
-  `755`): Omarchy runs `omarchy-hook post-boot` two seconds after startup
-  config, and the runner executes each non-`.sample` file in
-  `~/.config/omarchy/hooks/post-boot.d/` with `bash`. The hook takes no
-  arguments, reads no input and writes only the stamp.
+  `755` in the repository): Omarchy runs `omarchy-hook post-boot` two seconds
+  after startup config, and the runner executes each non-`.sample` file in
+  `~/.config/omarchy/hooks/post-boot.d/` with `bash`, so the deployed mode does
+  not matter. The hook takes no arguments, reads no input and writes only the
+  stamp.
 - The hook contains no `uname`, hostname or release test. The mbp-omarchy
   allowlist in `.chezmoiignore` is its only scope.
 - `private_dot_config/hypr/bindings.lua.tmpl` (mbp-omarchy branch) keeps
@@ -107,6 +108,10 @@ On the host, press the Touch Bar brightness keys: the screen changes and the
 OSD appears. After a reboot, `ls "$XDG_RUNTIME_DIR/mbp-panel-backlight-ready"`
 shows the stamp and brightness still works without a manual step.
 
+Confirmed on `7.3.0-7-1-ARCH` 2026-12-06: one manual wake restored visible
+control, and the operator confirmed the Touch Bar brightness keys change the
+screen.
+
 ## Rollback
 
 Revert this change first so the next apply cannot restore the hook, then delete
@@ -117,10 +122,17 @@ two seconds, then the same dispatch with `action = "enable"`.
 
 ## Gate Ledger
 
-All Development Kernel gates and Review/Integrate, Deploy, Operate and
-Maintain/Retire are required; Release is not applicable (no package or
-versioned executable is published). See the
-[applicability plan](../OMARCHY-MBP-PANEL-001.plan.json).
+| Gate | Status | Evidence |
+|---|---|---|
+| Domain, Behavior, Spec, Contract | passed | Commit `365f366`. |
+| Test-driven implementation, Refactor | passed | Commit `aa0d0a9`; 19 tests, red first. |
+| Review/Integrate | passed | GitHub Tests workflow 47618614888 on `aa0d0a9`. |
+| Deploy | passed | Hook applied on mbp-omarchy 2026-12-06 and identical to the commit; the operator confirmed the wake. |
+| Operate | pending | Boot-time run after the next reboot. |
+| Maintain/Retire | pending | Closed with the reboot check. |
+| Release | not applicable | No package or versioned executable is published. |
+
+See the [applicability plan](../OMARCHY-MBP-PANEL-001.plan.json).
 
 ## Visual Evidence
 

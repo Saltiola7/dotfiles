@@ -1,9 +1,10 @@
 # Host maintenance backlog
 
-- OMARCHY-MBP-PANEL-001: contract, hook, binding and tests in progress. The
-  panel wake was exercised by hand on 7.3.0-7. Remaining: the operator confirms
-  visible brightness after that wake, applies the hook and checks it after a
-  reboot. Final Push tracked in Cycle Record.
+- OMARCHY-MBP-PANEL-001: deployed 2026-12-06 and operator-confirmed (the
+  Touch Bar brightness keys change the screen after the panel wake). Remaining:
+  after the next reboot confirm the stamp and brightness without a manual step,
+  then close Operate and Maintain/Retire and publish the draft PR. Final Push
+  tracked in Cycle Record.
 
 - OMARCHY-GUEST-TOOLCHAIN-001: deployed on the guest (gcloud archive, Chrome
   accessibility flag and session variable). Remaining: Chrome picks both up only
