@@ -128,8 +128,8 @@ two seconds, then the same dispatch with `action = "enable"`.
 | Test-driven implementation, Refactor | passed | Commit `aa0d0a9`; 19 tests, red first. |
 | Review/Integrate | passed | GitHub Tests workflow 47618614888 on `aa0d0a9`. |
 | Deploy | passed | Hook applied on mbp-omarchy 2026-12-06 and identical to the commit; the operator confirmed the wake. |
-| Operate | pending | Boot-time run after the next reboot. |
-| Maintain/Retire | pending | Closed with the reboot check. |
+| Operate | passed | Reboot 2026-12-06 13:43: Omarchy's runner woke the panel unattended about four seconds after login and stamped the session; a stamped re-run exits at once without calling `hyprctl`; a failed re-enable is retried from the `EXIT` trap (fixture). |
+| Maintain/Retire | passed | The hook carries no kernel or host condition; blank-panel recovery and rollback are specified above; PR #126 closed as superseded. |
 | Release | not applicable | No package or versioned executable is published. |
 
 See the [applicability plan](../OMARCHY-MBP-PANEL-001.plan.json).
