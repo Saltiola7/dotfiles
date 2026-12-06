@@ -1,7 +1,9 @@
 #!/bin/bash
 # mbp-omarchy keyboard layers: keyd tap/hold layers (Caps=HYPER, space=MEH,
-# right-Cmd=arrows, hold-/=\) plus the Touch Bar fn policy (media by default,
-# F1-F12 on fn). Idempotent; needs a terminal so sudo can prompt.
+# right-Cmd=arrows, quote and Fn keys), the Touch Bar fn policy (media by
+# default, F1-F12 on fn) and the resolver that keeps keyd attached to the
+# built-in keyboard when a kernel update changes its ID. Idempotent; needs a
+# terminal so sudo can prompt.
 {{ if and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname) -}}
 [[ -t 0 ]] || { echo "[mbp-keyboard] Run from a terminal so sudo can prompt." >&2; exit 0; }
 set -euo pipefail
@@ -42,40 +44,362 @@ printf '%s\n' "$rule" >&3
 echo "[mbp-keyboard] installed trackpad typing protection; log out and back in to load it."
 LIBINPUT
 
-sudo tee /etc/keyd/mbp.conf > /dev/null << 'KEYD'
-# mbp built-in keyboard tap/hold layers; deployed by chezmoi (MKL-001).
-# External keyboards (ZSA over USB) never match [ids] and stay untouched.
-# keyd resolves below XKB: j k l ; are raw keycodes = Colemak n e i o.
-# ids are PREFIX matches (no globs): the :89b7fedc uid pins the keyboard
-# node only -- bare 05ac:0341 would also grab the SPI trackpad. If keyd
-# upgrades change the uid, find the new one in: journalctl -u keyd
-[ids]
-05ac:0341:89b7fedc
+# keyd matches [ids] by literal prefix and folds the keyboard's key bits into
+# that ID, so a kernel update can orphan the layers while the keyboard keeps
+# typing. The resolver reads the keyboard's current ID from keyd itself, on
+# apply and whenever udev sees a keyboard. Nothing here pins a literal ID.
+sudo tee /usr/local/bin/keyd-mbp-keyboard-identity > /dev/null << 'RESOLVER'
+#!/bin/bash
+# keyd-mbp-keyboard-identity: keep the [ids] entry of /etc/keyd/mbp.conf on the
+# built-in "Apple SPI Keyboard" as keyd IDs it on the running kernel.
+# Contract: docs/specs/mbp_keyboard_layout/README.md (MKL-003).
+#
+#   lookup                                    print the keyboard's full keyd ID
+#   ensure [--bindings FILE] [--legacy FILE]  make the config select it
+#
+# --conf, --sysfs, --lock and --monitor-timeout exist for the offline tests.
+set -euo pipefail
+export LC_ALL=C
 
-[main]
-capslock = layer(hyper)
-space = overloadt(meh, space, 200)
-rightmeta = layer(arrows)
-# Tap/hold symbol keys (hold emits shift+key through the tis keymap):
-slash = timeout(slash, 200, S-slash)                          # / tap, ? hold
-grave = timeout(grave, 200, S-grave)                          # | tap, ~ hold
-102nd = timeout(102nd, 200, macro(102nd 102nd 102nd))         # ` tap, ``` hold
-comma = timeout(comma, 200, S-comma)                          # , tap, < hold
-dot = timeout(dot, 200, S-dot)                                # . tap, > hold
+conf=/etc/keyd/mbp.conf
+sysfs=/sys/class/input
+lock=/run/lock/keyd-mbp-keyboard-identity.lock
+monitor_timeout=2
+bindings=
+legacy=
 
-[hyper:C-M-A-S]
+say() { printf '[keyd-identity] %s\n' "$*" >&2; }
+die() { say "$*"; exit 1; }
 
-[meh:C-A-S]
+usage() {
+    die "usage: $0 lookup | ensure [--bindings FILE] [--legacy FILE] [--conf FILE] [--sysfs DIR] [--lock FILE] [--monitor-timeout SECONDS]"
+}
 
-[arrows]
-j = left
-k = down
-l = up
-; = right
-KEYD
+verb=${1:-}
+[ -n "$verb" ] || usage
+shift
+while [ $# -gt 0 ]; do
+    [ $# -ge 2 ] || usage
+    case $1 in
+        --conf) conf=$2 ;;
+        --sysfs) sysfs=$2 ;;
+        --lock) lock=$2 ;;
+        --monitor-timeout) monitor_timeout=$2 ;;
+        --bindings) bindings=$2 ;;
+        --legacy) legacy=$2 ;;
+        *) usage ;;
+    esac
+    shift 2
+done
+[[ $monitor_timeout =~ ^[0-9]+([.][0-9]+)?$ ]] || die "--monitor-timeout must be a number of seconds"
 
+# Print the selector entries of FILE. Fails unless FILE has exactly one [ids]
+# section. keyd reads a [section] line as a header only when nothing follows it.
+selector_entries() {
+    awk '
+        /^[[:space:]]*\[[^]]*\][[:space:]]*$/ {
+            sections += ($0 ~ /^[[:space:]]*\[ids\][[:space:]]*$/)
+            inids = ($0 ~ /^[[:space:]]*\[ids\][[:space:]]*$/)
+            next
+        }
+        inids && /^[[:space:]]*[^[:space:]#]/ {
+            line = $0; gsub(/^[[:space:]]+|[[:space:]]+$/, "", line); print line
+        }
+        END { if (sections != 1) exit 3 }
+    ' "$1"
+}
+
+# Print the single full ID FILE selects now, or nothing. Anything else is not
+# ours to replace.
+carried_selector() {
+    local entries
+    entries=$(selector_entries "$1") || { say "$1 has no single [ids] section; leaving it untouched"; exit 1; }
+    [[ $entries =~ ^$|^([0-9a-f]{4}:[0-9a-f]{4}:[0-9a-f]{8})$ ]] || { say "$1 selects a wildcard, partial or multiple IDs; leaving it untouched"; exit 1; }
+    printf '%s' "$entries"
+}
+
+# Print FILE's bindings without the [ids] section, comments, blank lines or
+# whitespace runs, so that equivalent files compare equal.
+bindings_norm() {
+    awk '
+        /^[[:space:]]*\[[^]]*\][[:space:]]*$/ {
+            inids = ($0 ~ /^[[:space:]]*\[ids\][[:space:]]*$/)
+            if (!inids) print
+            next
+        }
+        inids { next }
+        /^[[:space:]]*(#|$)/ { next }
+        { line = $0; gsub(/[[:space:]]+/, " ", line); sub(/^ /, "", line); sub(/ $/, "", line); print line }
+    ' "$1"
+}
+
+# Print FILE with the entries of its one [ids] section replaced by ID.
+splice_selector() {
+    awk -v id="$2" '
+        BEGIN { sections = 0 }
+        /^[[:space:]]*\[[^]]*\][[:space:]]*$/ {
+            inids = ($0 ~ /^[[:space:]]*\[ids\][[:space:]]*$/)
+            if (inids) {
+                sections++
+                if (id != "") { print; print id; next }
+            }
+            print
+            next
+        }
+        inids && /^[[:space:]]*[^[:space:]#]/ { next }
+        { print }
+        END { if (sections != 1) exit 3 }
+    ' "$1"
+}
+
+prop() { printf '%s\n' "$1" | sed -n "s/^$2=//p"; }
+
+# Find the one physical keyboard node, then the one device record keyd holds
+# for it. Prints the full ID; refuses to guess on any ambiguity.
+lookup() {
+    local entry name node props vendor product found=0
+    local kb_node='' kb_vendor='' kb_product='' inventory line record id matches=0
+    local records=()
+    for entry in "$sysfs"/event*; do
+        [ -r "$entry/device/name" ] || continue
+        name=$(<"$entry/device/name") || continue
+        [ "$name" = 'Apple SPI Keyboard' ] || continue
+        node="/dev/input/${entry##*/}"
+        props=$(udevadm info --query=property --name="$node" 2>/dev/null) || continue
+        vendor=$(<"$entry/device/id/vendor") || continue
+        product=$(<"$entry/device/id/product") || continue
+        found=$((found + 1))
+        kb_node=$node kb_vendor=$vendor kb_product=$product
+    done
+    [ "$found" -le 1 ] || die "$found Apple SPI Keyboard nodes found; refusing to choose"
+    kb_vendor=${kb_vendor,,} kb_product=${kb_product,,}
+    if [ "$found" -eq 0 ] || [ "$kb_vendor:$kb_product" != 05ac:0341 ] \
+            || [ "$(prop "$props" DEVNAME)" != "$kb_node" ] || [ "$(prop "$props" ID_BUS)" != spi ] \
+            || [ "$(prop "$props" ID_INPUT_KEYBOARD)" != 1 ]; then
+        die "no Apple SPI Keyboard input node found"
+    fi
+
+    # keyd monitor also prints key events. The filter drops every other record
+    # before it can be read, and nothing from the stream is ever logged.
+    inventory=$(timeout "$monitor_timeout" keyd monitor </dev/null 2>/dev/null | grep '^device added: ' || true)
+    [ -n "$inventory" ] || die "keyd monitor listed no devices"
+    while IFS= read -r line; do
+        [[ $line =~ ^device\ added:\ ([0-9a-f]{4}:[0-9a-f]{4}:[0-9a-f]{8})\ ([^[:cntrl:]]+)\ \((/dev/input/event[0-9]+)\)$ ]] \
+            || die "keyd monitor printed a malformed device record"
+        records+=("${BASH_REMATCH[1]} ${BASH_REMATCH[3]}")
+    done <<< "$inventory"
+    id=
+    for record in "${records[@]}"; do
+        if [ "${record#* }" = "$kb_node" ]; then
+            id=${record%% *}
+            matches=$((matches + 1))
+        fi
+    done
+    [ "$matches" -eq 1 ] || die "keyd monitor lists $matches records for $kb_node"
+    for record in "${records[@]}"; do
+        if [ "${record%% *}" = "$id" ] && [ "${record#* }" != "$kb_node" ]; then
+            die "full ID $id is shared with another node; refusing to choose"
+        fi
+    done
+    [ "${id:0:9}" = "$kb_vendor:$kb_product" ] || die "$kb_node reports $id, not the expected $kb_vendor:$kb_product"
+    printf '%s\n' "$id"
+}
+
+# Make the config select the keyboard. Without --bindings only the selector can
+# change; the installer passes its managed template and merged main's bindings.
+ensure() {
+    local work body carried='' selector status=0 conflict= check_output
+    mkdir -p -- "$(dirname "$conf")"
+    exec 9>"$lock" || die "cannot open $lock"
+    flock -w 15 9 || die "another resolver run holds $lock"
+    work=$(mktemp -d "$(dirname "$conf")/.mbp.conf.XXXXXX")
+    trap 'rm -rf -- "$work"' EXIT
+    trap 'exit 143' TERM
+    trap 'exit 130' INT
+    exec </dev/null
+
+    if [ -n "$bindings" ]; then
+        cp -- "$bindings" "$work/template" || die "cannot read the bindings template $bindings"
+        body=$work/template
+        if [ -f "$conf" ]; then
+            carried=$(carried_selector "$conf") || exit
+            if [ "$(bindings_norm "$conf")" = "$(bindings_norm "$work/template")" ]; then
+                body=$conf  # adopted: keep the installed bytes
+            elif [ -z "$legacy" ] || [ "$(bindings_norm "$conf")" != "$(bindings_norm "$legacy")" ]; then
+                body=$conf
+                conflict=1
+                say "$conf has bindings that are neither managed nor merged main's; keeping them"
+            fi
+        fi
+    else
+        [ -f "$conf" ] || die "$conf does not exist; nothing to manage"
+        body=$conf
+        carried=$(carried_selector "$conf") || exit
+    fi
+
+    selector=$(lookup) || { status=1; selector=$carried; }
+    status=$((status + conflict))
+    splice_selector "$body" "$selector" > "$work/candidate" || die "the config has no single [ids] section; leaving it untouched"
+    if [ -f "$conf" ] && cmp -s "$work/candidate" "$conf"; then
+        exit "$status"  # in sync: no rewrite, no reload
+    fi
+    if ! check_output=$(keyd check "$work/candidate" 2>&1); then
+        die "keyd check rejected the candidate; $conf is unchanged: ${check_output##*$'\n'}"
+    fi
+    [ ! -f "$conf" ] || cp -p -- "$conf" "$work/previous"
+    chmod 0644 "$work/candidate"
+    mv -f -- "$work/candidate" "$conf"
+    if systemctl is-active --quiet keyd 2>/dev/null; then
+        if ! keyd reload >/dev/null 2>&1; then
+            [ ! -f "$work/previous" ] || mv -f -- "$work/previous" "$conf"
+            keyd reload >/dev/null 2>&1 || true
+            die "keyd reload failed; previous config restored"
+        fi
+    fi
+    exit "$status"
+}
+
+case $verb in
+    lookup) lookup ;;
+    ensure) ensure ;;
+    *) usage ;;
+esac
+RESOLVER
+sudo chmod 755 /usr/local/bin/keyd-mbp-keyboard-identity
+
+sudo tee /etc/udev/rules.d/70-keyd-mbp-keyboard-identity.rules > /dev/null << 'UDEV'
+# Start the resolver whenever a keyboard-class input node appears (boot, late
+# enumeration, resume). The resolver alone decides what matches.
+ACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="keyd-mbp-keyboard-identity.service"
+UDEV
+sudo udevadm control --reload
+
+sudo tee /etc/systemd/system/keyd-mbp-keyboard-identity.service > /dev/null << 'IDENTITY'
+[Unit]
+Description=Resolve the built-in keyboard's keyd device ID (MKL-003)
+After=keyd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/keyd-mbp-keyboard-identity ensure
+IDENTITY
+sudo systemctl daemon-reload
+
+sudo mkdir -p /etc/keyd
 sudo systemctl enable --now keyd
-sudo systemctl restart keyd
+
+# keyd's u8 keycode table cannot carry KEY_FN (464): it re-emits fn as its
+# internal keycode 254 on the virtual keyboard, and tiny-dfr — which matches
+# KEY_FN through libinput — never switches Touch Bar layers. Neither hwdb nor
+# a udev KEYBOARD_KEY_* remap can bridge it (keyd's virtual keyboard has no
+# MSC capability, so libinput never applies udev remaps). A tiny bridge
+# daemon watches keyd's virtual keyboard and re-emits only that keycode as
+# real KEY_FN on a private uinput device.
+sudo tee /usr/local/bin/keyd-fn-bridge > /dev/null << 'BRIDGE'
+#!/usr/bin/env python3
+"""keyd-fn-bridge: re-emit keyd's mangled fn keycode (254) as KEY_FN (464).
+
+keyd's u8 keycode table cannot represent KEY_FN, so its virtual keyboard
+re-emits fn as internal keycode 254 and tiny-dfr (which matches KEY_FN
+through libinput) never switches Touch Bar layers. This bridge watches
+keyd's virtual keyboard and re-emits only that keycode on a private
+uinput device; every seat0 consumer, including tiny-dfr, then sees a
+real KEY_FN. No other events are forwarded.
+"""
+import glob
+import fcntl
+import os
+import struct
+import time
+
+KEY_FN = 464
+KEYD_FN = 254
+EV_SYN, EV_KEY = 0x00, 0x01
+SYNC_REPORT = 0
+FMT = "llHHi"
+SIZE = struct.calcsize(FMT)
+
+UI_SET_EVBIT = 0x40045564
+UI_SET_KEYBIT = 0x40045565
+UI_DEV_CREATE = 0x5501
+UI_DEV_SETUP = 0x405C5503  # _IOW('U', 3, struct uinput_setup)
+
+
+def find_keyd_node():
+    for name in glob.glob("/sys/class/input/input*/name"):
+        try:
+            with open(name) as fh:
+                if fh.read().strip() != "keyd virtual keyboard":
+                    continue
+            for entry in sorted(os.listdir(os.path.dirname(name))):
+                if entry.startswith("event"):
+                    return "/dev/input/" + entry
+        except OSError:
+            continue
+    return None
+
+
+def make_uinput():
+    ui = os.open("/dev/uinput", os.O_WRONLY)
+    fcntl.ioctl(ui, UI_SET_EVBIT, EV_KEY)
+    fcntl.ioctl(ui, UI_SET_KEYBIT, KEY_FN)
+    # struct uinput_setup: input_id (4 x u16) + name[80] + ff_effects_max
+    setup = struct.pack("HHHH80sI", 0x03, 0xFEED, 0xF00D, 1, b"keyd-fn-bridge", 0)
+    fcntl.ioctl(ui, UI_DEV_SETUP, setup)
+    fcntl.ioctl(ui, UI_DEV_CREATE)
+    return ui
+
+
+def emit(ui, code, value):
+    os.write(ui, struct.pack(FMT, 0, 0, EV_KEY, code, value))
+    os.write(ui, struct.pack(FMT, 0, 0, EV_SYN, SYNC_REPORT, 0))
+
+
+def main():
+    ui = make_uinput()
+    while True:
+        node = find_keyd_node()
+        if not node:
+            time.sleep(2)
+            continue
+        try:
+            fh = os.open(node, os.O_RDONLY)
+        except OSError:
+            time.sleep(2)
+            continue
+        while True:
+            try:
+                data = os.read(fh, SIZE)
+            except OSError:
+                break  # keyd restarted: rescan for the new node
+            if len(data) < SIZE:
+                break
+            _, _, typ, code, value = struct.unpack(FMT, data)
+            if typ == EV_KEY and code == KEYD_FN:
+                emit(ui, KEY_FN, 1 if value else 0)
+
+
+if __name__ == "__main__":
+    main()
+BRIDGE
+sudo chmod 755 /usr/local/bin/keyd-fn-bridge
+sudo tee /etc/systemd/system/keyd-fn-bridge.service > /dev/null << 'UNIT'
+[Unit]
+Description=keyd fn bridge (KEY_FN from keyd keycode 254)
+After=keyd.service
+
+[Service]
+ExecStart=/usr/local/bin/keyd-fn-bridge
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+# The udev remap route is dead on keyd's MSC-less virtual keyboard; drop the
+# stale rule from earlier attempts.
+sudo rm -f /etc/udev/rules.d/90-keyd-virtual-fn.rules /etc/udev/hwdb.d/90-keyd-virtual-fn.hwdb
+sudo systemctl enable --now keyd-fn-bridge
+sudo systemctl restart keyd-fn-bridge
 
 # Touch Bar policy: tiny-dfr owns the rendered strip — media keys by
 # default, F1-F12 while fn is held. /etc/tiny-dfr/config.toml merges over
@@ -90,7 +414,53 @@ sudo systemctl restart tiny-dfr
 printf '%s\n' "options hid_apple fnmode=3" | sudo tee /etc/modprobe.d/hid-apple.conf > /dev/null
 echo 3 | sudo tee /sys/module/hid_apple/parameters/fnmode > /dev/null
 
-echo "[mbp-keyboard] applied; keyd owns tap/hold from the next keystroke."
+# Bindings: the resolver owns [ids] and replaces only bindings it recognizes,
+# the managed set below or merged main's set without the Fn and quote keys.
+# Any other /etc/keyd/mbp.conf is reported as a conflict and left in place.
+managed=$(mktemp -t mbp-keyd-bindings.XXXXXX)
+trap 'rm -f "$managed" "$managed.legacy"' EXIT
+cat > "$managed" << 'KEYD'
+# mbp built-in keyboard tap/hold layers; deployed by chezmoi (MKL-003).
+# External keyboards (ZSA over USB) never match [ids] and stay untouched.
+# keyd resolves below XKB: j k l ; are raw keycodes = Colemak n e i o.
+# [ids] belongs to keyd-mbp-keyboard-identity: it writes the built-in
+# keyboard's current full ID here on apply and at device arrival. Never add a
+# literal, a wildcard or bare 05ac:0341, which would also grab the trackpad.
+[ids]
+
+[main]
+capslock = layer(hyper)
+space = overloadt(meh, space, 200)
+rightmeta = layer(arrows)
+# Explicit KEY_FN passthrough: tiny-dfr switches Touch Bar layers from any
+# seat0 keyboard; the grab hides the physical node, so the virtual one must
+# carry it.
+fn = fn
+# Tap/hold symbol keys (hold emits shift+key through the tis keymap):
+slash = timeout(slash, 200, S-slash)                          # / tap, ? hold
+grave = timeout(grave, 200, S-grave)                          # | tap, ~ hold
+102nd = timeout(102nd, 200, macro(102nd 102nd 102nd))         # ` tap, ``` hold
+backslash = timeout(backslash, 200, S-backslash)              # " tap, ' hold
+comma = timeout(comma, 200, S-comma)                          # , tap, < hold
+dot = timeout(dot, 200, S-dot)                                # . tap, > hold
+
+[hyper:C-M-A-S]
+
+[meh:C-A-S]
+
+[arrows]
+j = left
+k = down
+l = up
+; = right
+KEYD
+grep -v -E '^(fn = fn|backslash = timeout\(backslash, 200, S-backslash\))' "$managed" > "$managed.legacy"
+if sudo keyd-mbp-keyboard-identity ensure --bindings "$managed" --legacy "$managed.legacy"; then
+    echo "[mbp-keyboard] applied; keyd owns tap/hold from the next keystroke."
+else
+    echo "[mbp-keyboard] keyd selection needs attention; see the [keyd-identity] lines above." >&2
+    exit 1
+fi
 {{ else -}}
 exit 0
 {{ end -}}

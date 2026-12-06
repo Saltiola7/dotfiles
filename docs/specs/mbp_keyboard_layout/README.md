@@ -308,15 +308,16 @@ the resolver owns the selector, the installer owns the managed bindings, and
 |---|---|
 | `/usr/local/bin/keyd-mbp-keyboard-identity` | `lookup` prints the keyboard's current full ID. `ensure` makes the config select it. |
 | `/etc/udev/rules.d/70-keyd-mbp-keyboard-identity.rules` | `ACTION=="add"`, `SUBSYSTEM=="input"`, `KERNEL=="event*"`, `ENV{ID_INPUT_KEYBOARD}=="1"`: `TAG+="systemd"` and `ENV{SYSTEMD_WANTS}+="keyd-mbp-keyboard-identity.service"`. Any keyboard-class node starts the resolver, which alone decides what matches. |
-| `/etc/systemd/system/keyd-mbp-keyboard-identity.service` | `Type=oneshot`, `After=keyd.service`, no `[Install]` section. Explicit retry: `sudo systemctl start keyd-mbp-keyboard-identity.service`. |
+| `/etc/systemd/system/keyd-mbp-keyboard-identity.service` | `Type=oneshot`, `After=keyd.service`, `ExecStart=/usr/local/bin/keyd-mbp-keyboard-identity ensure`, no `[Install]` section. Explicit retry: `sudo systemctl start keyd-mbp-keyboard-identity.service`. |
 
 `lookup` reads, and writes nothing:
 
 1. Every `<sysfs>/event*/device/name` equal to `Apple SPI Keyboard` is a
    candidate. `udevadm info --query=property --name=/dev/input/eventN` must
-   report `ID_BUS=spi` and `ID_INPUT_KEYBOARD=1`. Vendor and product come from
-   the node's `device/id/vendor` and `device/id/product`, because udev sets no
-   `ID_VENDOR_ID` for SPI devices. Exactly one node may qualify.
+   report that node as `DEVNAME`, with `ID_BUS=spi` and `ID_INPUT_KEYBOARD=1`,
+   and the node's `device/id/vendor` and `device/id/product` must read `05ac`
+   and `0341` (udev sets no `ID_VENDOR_ID` for SPI devices). Exactly one node
+   may qualify.
 2. `timeout 2 keyd monitor </dev/null` lists the devices keyd sees. A filter
    keeps only lines beginning `device added: `; each must read
    `device added: <4:4:8 hex> <name> (/dev/input/eventN)`. Exactly one record
