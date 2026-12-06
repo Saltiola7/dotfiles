@@ -51,7 +51,11 @@ revise the table when the launcher, the module or the scope changes.
   `workspace.lua`, `outline.lua`, `graph.lua`, `graph.py`, `graph.js`,
   `graph.html` and `graph.css`.
 - `.chezmoiignore` re-includes them for `machine_type` `omarchy` with a
-  `mbp-omarchy` hostname and ignores them everywhere else.
+  `mbp-omarchy` hostname and ignores them everywhere else. chezmoi gives every
+  `!` pattern priority over ignores, so the `remote-workspace` profile, which
+  also manages this repository's Neovim tree, now re-includes that tree level
+  by level and lists its plugin specs by name instead of `!.config/nvim/**`.
+  A new plugin spec must be added to that list; a test fails until it is.
 - `private_dot_config/hypr/bindings.lua.tmpl` replaces `SUPER + SHIFT + O` on
   mbp-omarchy only; other Omarchy hosts keep Obsidian on that chord.
 - The plugin spec pins Neorg and its dependencies by commit and builds two

@@ -54,6 +54,26 @@ def test_notes_setup_is_managed_on_mbp_and_nowhere_else():
         assert not TARGETS & managed(data), data
 
 
+def nvim_targets_of_tracked_sources():
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "private_dot_config/nvim"],
+                            capture_output=True, text=True, check=True).stdout.split()
+    targets = set()
+    for source in listed:
+        parts = [part[:-5] if part.endswith(".tmpl") else part
+                 for part in source.removeprefix("private_dot_config/nvim/").split("/")]
+        targets.add(".config/nvim/" + "/".join("." + part[4:] if part.startswith("dot_") else part
+                                               for part in parts))
+    return targets
+
+
+def test_remote_workspace_still_receives_every_other_neovim_file():
+    # chezmoi gives every ! pattern priority, so the remote profile re-includes
+    # the nvim tree level by level. A new plugin spec must be listed there.
+    remote = {"machine_type": "remote-workspace", "chezmoi": {**CHEZMOI, "arch": "x86_64", "hostname": "x"}}
+    received = {target for target in managed(remote) if target.startswith(".config/nvim/")}
+    assert received == nvim_targets_of_tracked_sources() - TARGETS
+
+
 def test_notes_bind_replaces_obsidian_on_mbp_only():
     assert BIND in render(BINDING_REL, MBP)
     for data in OTHERS:
