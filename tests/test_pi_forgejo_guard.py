@@ -686,7 +686,9 @@ def test_grant_refuses_malformed_unbound_or_repeated_input_and_writes_nothing(tr
         "wrong-actor": (grant_bytes(actor_id=12), "differs from the guard configuration"),
         "wrong-ref": (grant_bytes(ref="refs/heads/master"), "differs from the guard configuration"),
         "expired": (grant_bytes(expires_at=int(time.time()) - 1), "expired or exceeds"),
-        "beyond-ceiling": (grant_bytes(expires_at=int(time.time()) + 86401), "expired or exceeds"),
+        # 30 s past the ceiling, as the accept side is 30 s inside it: the guard
+        # reads the clock after this process, and one second was not enough.
+        "beyond-ceiling": (grant_bytes(expires_at=int(time.time()) + 86400 + 30), "expired or exceeds"),
         "boolean-pull-request": (grant_bytes(pull_request_id=True), "must be an integer"),
         "boolean-schema": (grant_bytes(schema_version=True), "schema version"),
         "boolean-actor": (grant_bytes(actor_id=False), "must be an integer"),
