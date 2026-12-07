@@ -1,5 +1,24 @@
 # Host maintenance changelog
 
+## 2026-12-06 — OMARCHY-WORKSPACE-SLOTS-001
+
+- Fix MEH and HYPER plus a number landing on the last workspace. Omarchy 4.6 gives
+  every monitor its own workspaces and had put the laptop panel in block 1, while
+  the mirrored AeroSpace keymap still focused absolute IDs 1–7. The chords now
+  resolve on the focused monitor through `o.workspaces`, with plain IDs kept for
+  Omarchy before 4.6.
+- Capture the host-only Neorg notes setup (launcher, Super+Shift+O bind, Neovim
+  plugin spec and module) for mbp-omarchy. The `remote-workspace` profile now
+  re-includes the Neovim tree level by level, because chezmoi gives every `!`
+  pattern priority over ignores.
+- Validation: render tests for both branches and three profiles, Lua compiled with
+  `loadfile`; GitHub Tests workflow on every head; `main` merged twice with the
+  union of affected tests green. Operator confirmed MEH and HYPER in a new
+  session. No gate exceptions.
+- Gate commits `6009bfe`, `7817b44`, `c31533e`, `6a6b3ac`, `84403b7`, `263f61a`,
+  `187d18c` and the closing commit. Draft PR into `main`; bind file and notes
+  setup already applied on mbp-omarchy.
+
 ## 2026-12-06 — OMARCHY-MBP-PANEL-001
 
 - Keep the MBP panel answering its brightness keys across kernel updates. The

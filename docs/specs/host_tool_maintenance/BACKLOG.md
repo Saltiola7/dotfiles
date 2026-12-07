@@ -5,11 +5,11 @@
   the panel unattended. Remaining: merge the draft PR; PR #126 is closed as
   superseded. Final Push tracked in Cycle Record.
 
-- OMARCHY-WORKSPACE-SLOTS-001: contract written; the cycle also captures the
-  host-only Neorg notes setup (launcher, bind, Neovim module). Remaining: bind
-  the MEH and HYPER workspace chords through Omarchy 4.6's per-monitor slots,
-  apply the file, and have the operator check the chords after Hyprland
-  restarts. Final Push tracked in Cycle Record.
+- OMARCHY-WORKSPACE-SLOTS-001: done 2026-12-06. MEH and HYPER workspace
+  chords resolve on the focused monitor's block; the host-only Neorg notes setup
+  is managed. Operator confirmed the chords in a new session. Remaining: merge
+  the draft PR, then bring the primary checkout up to the merged `main` before
+  the next apply from it. Final Push tracked in Cycle Record.
 
 - OMARCHY-GUEST-TOOLCHAIN-001: deployed on the guest (gcloud archive, Chrome
   accessibility flag and session variable). Remaining: Chrome picks both up only

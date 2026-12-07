@@ -75,12 +75,12 @@ that restores the mis-targeting; it touches no workspaces or windows.
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Domain, Behavior, Spec, Contract | pending | This contract. |
-| Test-driven implementation, Refactor | pending | Render tests for both branches. |
-| Review/Integrate | pending | GitHub Tests workflow. |
-| Deploy | pending | File applied; chords checked after Hyprland restarts. |
-| Operate | pending | Repeat presses land on the pressed number. |
-| Maintain/Retire | pending | Fallback for older Omarchy and rollback documented. |
+| Domain, Behavior, Spec, Contract | passed | Commit `6009bfe`. |
+| Test-driven implementation, Refactor | passed | Commits `7817b44` and `187d18c`; render tests for both branches.
+| Review/Integrate | passed | GitHub Tests workflow on every head; `main` merged twice (`84403b7`, `263f61a`) with the union of affected tests green. |
+| Deploy | passed | `~/.config/hypr/bindings.lua` on mbp-omarchy equals this branch's render; Hyprland started after the apply and bound all 14 chords through `o.workspaces`; slot 3 of `eDP-1` resolves to workspace 13. |
+| Operate | passed | Operator 2026-12-06 after a new session: MEH and HYPER work again. Repeated presses created only workspaces inside the laptop's block (11–20). |
+| Maintain/Retire | passed | Plain-ID fallback kept for Omarchy before 4.6; rollback above. |
 | Release | not applicable | No package or versioned executable is published. |
 
 ## Visual Evidence

@@ -77,8 +77,13 @@ Revert the change. The host keeps the files; they only stop being managed.
 
 ## Gate Ledger
 
-Carried by OMARCHY-WORKSPACE-SLOTS-001: Test-driven implementation, Refactor,
-Review/Integrate and Deploy cover this capture in the cycle's second commit.
+| Gate | Status | Evidence |
+|---|---|---|
+| Test-driven implementation, Refactor | passed | Commits `c31533e` and `6a6b3ac`; managed set on three profiles, bind, launcher, Lua compiled with `loadfile`. |
+| Review/Integrate | passed | Carried by OMARCHY-WORKSPACE-SLOTS-001; GitHub Tests workflow on every head. |
+| Deploy | passed | Ten files on mbp-omarchy are byte-equal to the sources and under management since 2026-12-06; the apply changed nothing. |
+| Maintain/Retire | passed | Rollback above; the plugin list for `remote-workspace` is guarded by a test. |
+| Release | not applicable | No package or versioned executable is published. |
 
 ## Visual Evidence
 
