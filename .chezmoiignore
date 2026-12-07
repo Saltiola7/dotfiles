@@ -262,8 +262,23 @@ Library/LaunchAgents/dev.dotfiles.runtime-state.plist
 !.config/git/remote-workspace-conflict.inc
 !.config/remote-workspace/
 !.config/remote-workspace/**
+# Neorg notes are mbp-omarchy only. chezmoi gives every ! pattern priority over
+# ignores, so the nvim tree is re-included level by level instead of !.config/nvim/** .
 !.config/nvim/
-!.config/nvim/**
+.config/nvim/*
+!.config/nvim/*
+.config/nvim/lua/*
+!.config/nvim/lua/*.lua
+!.config/nvim/lua/plugins/
+.config/nvim/lua/plugins/*
+!.config/nvim/lua/plugins/astrocore.lua
+!.config/nvim/lua/plugins/astrolsp.lua
+!.config/nvim/lua/plugins/astroui.lua
+!.config/nvim/lua/plugins/mason.lua
+!.config/nvim/lua/plugins/none-ls.lua
+!.config/nvim/lua/plugins/remote-workspace.lua
+!.config/nvim/lua/plugins/treesitter.lua
+!.config/nvim/lua/plugins/user.lua
 !.bashrc.d/
 .bashrc.d/*
 !.bashrc.d/40-remote-workspace.sh
@@ -711,6 +726,9 @@ Library/LaunchAgents/dev.dotfiles.mbp-borg-backup.plist
 
 {{ if not (and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname)) }}
 .config/omarchy/hooks/post-boot.d/mbp-panel-backlight
+.config/nvim/lua/plugins/omarchy-notes.lua
+.config/nvim/lua/omarchy_notes/
+.local/bin/omarchy-notes
 .config/xkb/
 always_mbp-keyboard-layers.sh
 {{ end }}
@@ -747,6 +765,17 @@ always_mbp-keyboard-layers.sh
 !.config/xkb/keymap/
 .config/xkb/keymap/*
 !.config/xkb/keymap/tis.xkb
+!.config/nvim/
+.config/nvim/*
+!.config/nvim/lua/
+.config/nvim/lua/*
+!.config/nvim/lua/plugins/
+.config/nvim/lua/plugins/*
+!.config/nvim/lua/plugins/omarchy-notes.lua
+!.config/nvim/lua/omarchy_notes/
+.config/nvim/lua/omarchy_notes/*
+!.config/nvim/lua/omarchy_notes/**
+!.local/bin/omarchy-notes
 !always_mbp-asahi-hardware.sh
 !always_mbp-keyboard-layers.sh
 !always_disable-fcitx5-mbp.sh

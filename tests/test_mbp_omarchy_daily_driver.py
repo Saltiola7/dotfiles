@@ -1,6 +1,5 @@
 import json
 import os
-import stat
 import subprocess
 from pathlib import Path
 
@@ -85,6 +84,12 @@ def test_mbp_brightness_keys_target_internal_display_with_osd():
         assert f'"XF86MonBrightness{key}", "Brightness {key.lower()}", "omarchy-brightness-display --monitor eDP-1 {step}"' in tmpl
 
 
+def tracked_mode(path):
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-s", "--", path],
+                            capture_output=True, text=True, check=True).stdout
+    return listed.split()[0]
+
+
 FAKE_HYPRCTL = r"""#!/bin/bash
 # hyprctl stand-in: answers `monitors -j` from $HYPRCTL_MONITORS and logs calls.
 echo "$*" >> "$HOOK_LOG"
@@ -160,7 +165,7 @@ def test_panel_hook_tries_the_panel_back_on_when_waking_fails(tmp_path):
 def test_panel_hook_wakes_on_every_kernel_and_only_mbp_manages_it():
     source = (ROOT / HOOK_REL).read_text()
     assert "uname" not in source  # a release pin silently retired the earlier hook
-    assert oct(stat.S_IMODE((ROOT / HOOK_REL).stat().st_mode)) == "0o755"
+    assert tracked_mode(HOOK_REL) == "100755"  # a checkout applies the umask; git keeps the intent
     subprocess.run(["bash", "-n"], input=source, text=True, check=True)
     target = ".config/omarchy/hooks/post-boot.d/mbp-panel-backlight"
     assert target in managed(MBP)

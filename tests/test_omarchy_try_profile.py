@@ -173,6 +173,19 @@ def test_guest_workspace_bindings_do_not_capture_hp_at_macro():
     assert 'for workspace = 1, 7 do' in hp
     assert 'kb_variant = "colemak_dh_ortho,' in render("private_dot_config/hypr/input.lua.tmpl", {**DATA, 'machine_type': 'omarchy'})
     assert 'natural_scroll = true' in render("private_dot_config/hypr/input.lua.tmpl", {**DATA, 'machine_type': 'omarchy'})
+
+
+def test_workspace_chords_use_omarchy_per_monitor_slots():
+    # Omarchy 4.6 numbers workspaces per monitor; a plain ID lands outside
+    # the focused monitor's block and shows up as a trailing guest.
+    for data, last in ((DATA, 8), ({**DATA, 'machine_type': 'omarchy'}, 7)):
+        bindings = render("private_dot_config/hypr/bindings.lua.tmpl", data)
+        assert f"for workspace = 1, {last} do" in bindings
+        assert bindings.count("local workspaces = o.workspaces or {") == 1
+        assert bindings.count("workspaces.focus(workspace))") == 1
+        assert bindings.count("workspaces.move_window(workspace, false))") == 1
+        assert "tostring(workspace)" not in bindings
+        assert "follow = false" in bindings  # the pre-4.6 fallback still moves without following
     assert 'natural_scroll = true' in render("private_dot_config/hypr/input.lua.tmpl", {**DATA, 'machine_type': 'omarchy'})
 
 

@@ -27,6 +27,12 @@ The [MBP panel brightness contract](features/omarchy-mbp-panel-backlight.md)
 keeps the built-in display answering its brightness keys with one
 kernel-independent panel wake per session.
 
+The [AeroSpace keymap on Omarchy](features/omarchy-aerospace-keymap.md) resolves
+MEH and HYPER workspace chords per monitor on Omarchy 4.6.
+
+The [Neorg notes contract](features/omarchy-mbp-notes.md) keeps the mbp-omarchy
+notes launcher, bind and Neovim module managed, and nowhere else.
+
 The [Linux standalone SDK contract](features/host-sdk-linux.md) defines the
 shared baseline archive, the Linux bootstrap branches, Omarchy Bash PATH selection
 and the rollout to every Omarchy-family Linux host.

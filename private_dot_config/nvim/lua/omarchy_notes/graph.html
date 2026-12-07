@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Notes Graph</title>
+  <link rel="stylesheet" href="/graph.css">
+  <script src="/graph.js" defer></script>
+</head>
+<body>
+  <h1>Local Notes Graph</h1>
+  <p>Click a node to open it in Neovim. Drag empty space or use arrow keys in the graph to pan.</p>
+  <div>
+    <button id="refresh">Refresh saved notes</button>
+    <button id="smaller" aria-label="Zoom out">−</button>
+    <button id="larger" aria-label="Zoom in">+</button>
+    <button id="reset">Reset zoom</button>
+  </div>
+  <p id="status" role="status"></p>
+  <div id="viewport" tabindex="0" aria-label="Scrollable note map">
+    <svg id="map" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  </div>
+  <h2>Notes and outgoing links</h2>
+  <ul id="notes"></ul>
+</body>
+</html>
