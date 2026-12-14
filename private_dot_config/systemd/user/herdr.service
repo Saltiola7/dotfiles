@@ -1,6 +1,7 @@
 [Unit]
 Description=Persistent Herdr terminal server
-After=graphical-session.target
+Wants=opencode-shared.service
+After=graphical-session.target opencode-shared.service
 ConditionFileIsExecutable=|%h/.local/bin/herdr
 ConditionFileIsExecutable=|/usr/bin/herdr
 StartLimitIntervalSec=60

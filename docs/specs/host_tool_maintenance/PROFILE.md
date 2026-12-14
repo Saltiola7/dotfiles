@@ -9,6 +9,9 @@ HOST-SDK-LINUX-001's Google SDK bootstrap and PATH selection. Other Linux/guest 
 unchanged unless explicitly included in a later slice. No new product UI or
 public service is introduced.
 
+The [Herdr login contract](features/omarchy-herdr-login.md) covers managed
+OpenCode startup ordering on native and Try Omarchy Linux desktops.
+
 Compatibility: preserve managed target paths, user credentials and histories,
 external-state routing, Python minor pins, project dependency constraints and
 guarded AI launchers. Package updates require consumer classification; production

@@ -1,7 +1,7 @@
 # Host tool maintenance
 
-[Try Omarchy Herdr login recovery](features/omarchy-herdr-login.md) covers the
-guest login dependency, layout repair and safe startup of mapped OpenCode panes.
+[Omarchy Herdr login](features/omarchy-herdr-login.md) orders Herdr after
+OpenCode readiness and documents the Try Omarchy layout repair fallback.
 
 The [HP KVM virtualization contract](features/hp-virtualization.md) defines the
 model-gated libvirt stack installer, its `virbr0` firewall exception and the

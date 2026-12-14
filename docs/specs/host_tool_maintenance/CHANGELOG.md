@@ -1,5 +1,12 @@
 # Host maintenance changelog
 
+## 2026-12-14 — OMARCHY-OPENCODE-LOGIN-001
+
+Order Herdr after the optional AI-managed shared service on Omarchy desktops.
+Validate profile projection, unit ordering and existing layout recovery.
+Intended delivery: draft PR to `main`, following the `dotfiles-ai` service
+change. Live apply and cold-login verification are supervised follow-ups.
+
 ## 2026-12-06 — OMARCHY-WORKSPACE-SLOTS-001
 
 - Fix MEH and HYPER plus a number landing on the last workspace. Omarchy 4.6 gives

@@ -1,4 +1,5 @@
 """Linux graphical-login recovery. All panes, identities and clients are disposable."""
+import configparser
 import errno
 import json
 import os
@@ -23,6 +24,32 @@ LINK = USER / 'graphical-session.target.wants/herdr-pane-reconcile.service'
 UNIT = USER / 'herdr-pane-reconcile.service'
 DATA = {'machine_type': 'omarchy-try', 'name': 'Guest', 'email': 'guest@example.org',
         'atuin_sync_address': '', 'chezmoi': {'os': 'linux', 'arch': 'arm64'}}
+
+
+@pytest.mark.parametrize(('role', 'platform', 'arch', 'installed'), [
+    ('omarchy', 'linux', 'amd64', True),
+    ('omarchy-try', 'linux', 'arm64', True),
+    ('fedora-server', 'linux', 'arm64', False),
+    ('macbook', 'darwin', 'arm64', False),
+])
+def test_desktop_herdr_orders_after_optional_opencode_service(tmp_path, role, platform, arch, installed):
+    home = tmp_path / 'home'
+    home.mkdir()
+    data = dict(DATA, machine_type=role, chezmoi={'os': platform, 'arch': arch})
+    command = ['chezmoi', '-c', '/dev/null', '--config-format', 'toml', '-S', str(ROOT),
+               '-D', str(home), '--refresh-externals=never', '--no-tty',
+               '--override-data', json.dumps(data)]
+    targets = set(subprocess.check_output([*command, 'managed'], text=True, timeout=10).splitlines())
+    herdr = USER / 'herdr.service'
+    assert (str(herdr) in targets) is installed
+    assert str(USER / 'opencode-shared.service') not in targets
+    if installed:
+        contents = subprocess.check_output([*command, 'cat', str(home / herdr)], text=True, timeout=10)
+        unit = configparser.ConfigParser(interpolation=None, strict=False)
+        unit.read_string(contents)
+        assert 'opencode-shared.service' in unit['Unit'].get('Wants', '').split()
+        assert set(unit['Unit']['After'].split()) == {'graphical-session.target', 'opencode-shared.service'}
+        assert 'opencode-shared.service' not in unit['Unit'].get('Requires', '').split()
 
 
 def test_login_entry_upgrades_managed_file_to_relative_symlink(tmp_path):
