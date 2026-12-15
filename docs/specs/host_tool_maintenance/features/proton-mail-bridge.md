@@ -86,7 +86,7 @@ flowchart LR
     accTitle: Proton Mail trust boundaries on one Omarchy host
     accDescr: The setup script installs two packages through Omarchy's package helper and enables the package's user unit. The Bridge signs in to Proton, stores credentials in the session keyring and caches decrypted mail in the user's data directory. It serves IMAP and SMTP on 127.0.0.1 to Thunderbird and local agents.
     S[setup-proton-mail.sh] -->|omarchy pkg add| P[protonmail-bridge-core and thunderbird]
-    S -->|systemctl --user enable --now| U[protonmail-bridge.service]
+    S -->|enables the package unit| U[protonmail-bridge.service]
     U --> B[Bridge]
     B -->|sign-in over HTTPS| PR[Proton]
     B -->|credentials| K[Session keyring]
