@@ -1,0 +1,17 @@
+{{ if and (or (eq .machine_type "omarchy") (eq .machine_type "omarchy-try")) (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "arm64") (eq .chezmoi.arch "amd64")) -}}
+#!/bin/bash
+# Proton Mail on every Omarchy machine: the headless Bridge as a user service
+# and Thunderbird. The sign-in stays with the operator, once per machine.
+set -euo pipefail
+packages=(protonmail-bridge-core thunderbird)
+if omarchy pkg missing "${packages[@]}"; then
+    if [[ ! -t 0 ]]; then
+        echo "[proton-mail] Run chezmoi apply from a terminal to install ${packages[*]}." >&2
+        exit 1
+    fi
+    echo "==> Installing missing: ${packages[*]}"
+    omarchy pkg add "${packages[@]}"
+fi
+systemctl --user enable --now protonmail-bridge.service
+echo "[proton-mail] ready. One-time per machine: run protonmail-bridge-core, then 'login' and 'info' for the Thunderbird settings."
+{{ end -}}
