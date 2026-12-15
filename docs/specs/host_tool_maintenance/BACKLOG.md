@@ -1,10 +1,12 @@
 # Host maintenance backlog
 
-- OMARCHY-PROTON-MAIL-001: declared for both Omarchy Linux roles. Remaining:
-  the operator's one-time Bridge `login` and Thunderbird account on each host,
-  and confirming the IMAP and SMTP listeners stay on loopback. Thunderbird
-  profile management waits for a per-machine secret path. Final Push tracked in
-  Cycle Record.
+- OMARCHY-PROTON-MAIL-001: declared for both Omarchy Linux roles and deployed
+  on the Try Omarchy guest (both packages, unit active before the first
+  sign-in, listeners on loopback). Remaining: the operator's one-time Bridge
+  `login`, which also confirms the generated vault key reached the keyring, and
+  the Thunderbird account; then rollout to the other Omarchy hosts and merge of
+  the draft PR. Thunderbird profile management waits for a per-machine secret
+  path. Final Push tracked in Cycle Record.
 
 - OMARCHY-MBP-PANEL-001: done 2026-12-06. Hook deployed on mbp-omarchy; the
   operator confirmed the keys after a manual wake, and the next reboot woke

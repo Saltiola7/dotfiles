@@ -55,6 +55,10 @@ unit, then prints the per-machine step:
 
 Check before relying on it: `systemctl --user is-active protonmail-bridge.service`
 prints `active`, and `ss -ltn` lists ports 1143 and 1025 on `127.0.0.1` only.
+The unit already runs before the first sign-in: on the first host it stayed
+active with zero restarts and both listeners on loopback, and it logs that it
+generates a new vault key. Whether that key reached the keyring is confirmed
+only by the first `login`.
 Each host runs its own Bridge and keeps its own sign-in, local cache and Bridge
 password; mail stays in step through Proton's servers. IMAP message numbers are
 local to each Bridge, so scripts and agents key on Message-ID.
