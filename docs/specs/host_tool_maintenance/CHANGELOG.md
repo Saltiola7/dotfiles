@@ -15,7 +15,8 @@
   network and a read-only home, where 30 unrelated tests fail identically on
   the base commit; recorded gate evidence is therefore the 367 managed-set
   tests that pass there. No gate exception.
-- Gate commits `0b8f2ea`, `229944f`, `70cdb93` and the closing commit. Draft PR
+- Gate commits `0b8f2ea`, `229944f`, `70cdb93`, `ce54602` and the closing
+  commits. Draft PR
   into `main`; deployed on the Try Omarchy guest through a scoped apply: both
   packages installed, unit active with zero restarts before the first sign-in,
   and `ss -ltnp` on the host showing IMAP and SMTP on `127.0.0.1` only.
