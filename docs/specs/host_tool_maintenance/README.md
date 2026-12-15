@@ -37,6 +37,10 @@ The [Linux standalone SDK contract](features/host-sdk-linux.md) defines the
 shared baseline archive, the Linux bootstrap branches, Omarchy Bash PATH selection
 and the rollout to every Omarchy-family Linux host.
 
+The [Proton Mail contract](features/proton-mail-bridge.md) installs the headless
+Bridge and Thunderbird on the Omarchy-family Linux roles and leaves sign-in to
+the operator, one per machine.
+
 Engineering Profile: [PROFILE.md](PROFILE.md). Authority: SSD toolchain recovery
 Initiative in dotfiles-ai, INT-003, INT-012 and INT-022. Current slice:
 HOST-SDK-LINUX-001. Risk: elevated; delivery: draft PR and targeted host
@@ -65,6 +69,12 @@ On Linux ARM64 and x86_64, the `omarchy` and `omarchy-try` roles also manage
 `bootstrap-databricks.sh`. The bootstrap owns only the portable Databricks CLI;
 workspace bindings, profiles, and OAuth remain private.
 
+OMARCHY-PROTON-MAIL-001 also includes both Omarchy Linux roles for
+`setup-proton-mail.sh`. It installs `protonmail-bridge-core` and `thunderbird`
+when missing and enables the package's Bridge user unit. The Proton sign-in, the
+Bridge password and the Thunderbird account remain private per machine; see
+features/proton-mail-bridge.md.
+
 ## Behavior and contract
 
 | Given | When | Required outcome |
@@ -82,6 +92,9 @@ workspace bindings, profiles, and OAuth remain private.
 | Download, integrity check, or staging fails | Bootstrap runs | Return failure, leave the destination unchanged, and discard the private staging directory |
 | Omarchy Try guest | chezmoi applies | `chrome-flags.conf` gains `--force-renderer-accessibility=complete` once, and the session exports `GNOME_ACCESSIBILITY=1`; Chrome then registers with Linux accessibility when it starts |
 | Omarchy Try guest | The flag is already present, or another machine role applies | The flags file and the session environment are left unchanged |
+| Omarchy-family Linux host, a mail package missing | `setup-proton-mail.sh` runs in a terminal | `omarchy pkg add` installs only the missing packages among `protonmail-bridge-core` and `thunderbird`, then `systemctl --user enable --now protonmail-bridge.service` |
+| Same host, a package missing, no terminal | `setup-proton-mail.sh` runs | Nothing privileged; the script exits 1 so the next apply retries |
+| Same host, no package missing | `setup-proton-mail.sh` runs | No install command; the unit is enabled and started; one `ready` line |
 | Other Linux/guest overlay | Configuration renders | No SDK activation; the existing route remains unchanged |
 
 Databricks bootstrap rollout uses a scoped chezmoi apply after source review.
@@ -89,6 +102,10 @@ Check `databricks version`; an existing CLI should need no download. The
 maintainer updates the release and both archive hashes together. Updates to
 existing CLIs stay with their existing owner. To retire the bootstrap, remove
 the hook from the managed source; the binary and user profile remain in place.
+
+Proton Mail rollout applies the reviewed script interactively on one Omarchy
+host at a time; the per-machine sign-in and the loopback check are in
+features/proton-mail-bridge.md.
 
 Use native PATH assignment guarded by executable presence. Avoid adding aliases,
 functions, wrappers or installing dependencies. Do not source the full interactive

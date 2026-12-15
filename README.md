@@ -579,6 +579,20 @@ again afterwards until it prints Ready. Other machines, including the Try
 Omarchy guest that shares the hostname `omarchy`, never receive it. See the
 [virtualization contract](docs/specs/host_tool_maintenance/features/hp-virtualization.md).
 
+### Proton Mail on Omarchy
+
+Every Omarchy machine (`omarchy` and `omarchy-try`, ARM64 or x86_64) receives
+`setup-proton-mail.sh` from an interactive `chezmoi apply`. It installs
+`protonmail-bridge-core` and `thunderbird` when missing, without a system
+upgrade, and enables the package's user unit, which runs the headless Bridge.
+The Proton sign-in stays yours, once per machine: run `protonmail-bridge-core`,
+then `login` and `info`, and create the Thunderbird account from the settings
+and Bridge password that `info` shows (IMAP `127.0.0.1:1143`, SMTP
+`127.0.0.1:1025`). The Bridge listens on loopback only; confirm with `ss -ltn`.
+An apply without a terminal leaves a missing package pending and fails the
+script, so the next interactive apply retries. See the
+[Proton Mail contract](docs/specs/host_tool_maintenance/features/proton-mail-bridge.md).
+
 ## Headless Fedora / Pi400
 
 The `fedora-server` profile manages shared terminal tools without desktop or

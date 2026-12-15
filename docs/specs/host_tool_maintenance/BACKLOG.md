@@ -1,5 +1,11 @@
 # Host maintenance backlog
 
+- OMARCHY-PROTON-MAIL-001: declared for both Omarchy Linux roles. Remaining:
+  the operator's one-time Bridge `login` and Thunderbird account on each host,
+  and confirming the IMAP and SMTP listeners stay on loopback. Thunderbird
+  profile management waits for a per-machine secret path. Final Push tracked in
+  Cycle Record.
+
 - OMARCHY-MBP-PANEL-001: done 2026-12-06. Hook deployed on mbp-omarchy; the
   operator confirmed the keys after a manual wake, and the next reboot woke
   the panel unattended. Remaining: merge the draft PR; PR #126 is closed as
