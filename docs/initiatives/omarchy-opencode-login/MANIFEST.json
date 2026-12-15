@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "omarchy-opencode-login",
+  "title": "OpenCode ready before Herdr on Omarchy",
+  "state": "ready",
+  "coordinator_repository": "Saltiola7/dotfiles",
+  "statements": [
+    {"id":"INT-001","kind":"requirement","text":"Cover native and Try Omarchy desktops running managed OpenCode and Herdr; preserve unrelated and remote profiles.","disposition":"ready","artifacts":["docs/initiatives/omarchy-opencode-login/README.md"]},
+    {"id":"INT-002","kind":"decision","text":"AI distribution owns one independent user service and bounded compatible readiness using existing native and guarded client semantics.","disposition":"ready","artifacts":["docs/initiatives/omarchy-opencode-login/README.md"]},
+    {"id":"INT-003","kind":"requirement","text":"Personal host configuration orders graphical Herdr startup after service readiness and preserves native in-place resume and plain shells.","disposition":"ready","artifacts":["docs/initiatives/omarchy-opencode-login/README.md"]},
+    {"id":"INT-004","kind":"risk","text":"Execution does not prove readiness. Test delayed and failed startup, preserve manual Herdr access and never replace an existing service on conflict.","disposition":"ready","artifacts":["docs/initiatives/omarchy-opencode-login/README.md"]},
+    {"id":"INT-005","kind":"constraint","text":"Protect private state, active clients and saved mappings on reapply, shutdown and rollback. No terminal input injection or client guard bypass.","disposition":"ready","artifacts":["docs/initiatives/omarchy-opencode-login/README.md"]},
+    {"id":"INT-006","kind":"non-goal","text":"Leave exceptional recovery manual. No new recovery wrapper, automatic snapshots, watchdog, fleet changes or memory tuning. Revisit only on observed failure.","disposition":"ready","artifacts":["docs/initiatives/omarchy-opencode-login/README.md"]},
+    {"id":"INT-007","kind":"requirement","text":"Qualify isolated startup before draft PRs and supervised rollout. Verify actual pane identities on repeated operator-scheduled cold logins per role.","disposition":"ready","artifacts":["docs/initiatives/omarchy-opencode-login/README.md"]}
+  ],
+  "contexts": [
+    {"id":"dotfiles_ai_distribution","repository":"Saltiola7/dotfiles-ai","status":"delivered","depends_on":[]},
+    {"id":"host_tool_maintenance","repository":"Saltiola7/dotfiles","status":"ready","depends_on":["dotfiles_ai_distribution"]}
+  ],
+  "slices": [
+    {"id":"desktop-service","context":"dotfiles_ai_distribution","state":"delivered","execution_owner":"build","requirements":["INT-001","INT-002","INT-004","INT-005","INT-006","INT-007"],"depends_on":[],"release_group":"service","artifacts":["docs/initiatives/omarchy-opencode-login/README.md","docs/initiatives/omarchy-opencode-login/MANIFEST.json"]},
+    {"id":"desktop-login","context":"host_tool_maintenance","state":"ready","execution_owner":"build","requirements":["INT-001","INT-003","INT-004","INT-005","INT-006","INT-007"],"depends_on":["desktop-service"],"release_group":"login","artifacts":["docs/initiatives/omarchy-opencode-login/README.md","docs/initiatives/omarchy-opencode-login/MANIFEST.json","docs/specs/host_tool_maintenance/features/omarchy-herdr-login.md"]}
+  ],
+  "release_groups": [
+    {"id":"service","members":["desktop-service"],"state":"delivered"},
+    {"id":"login","members":["desktop-login"],"state":"planning"}
+  ]
+}
