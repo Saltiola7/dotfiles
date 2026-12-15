@@ -10,12 +10,15 @@
   interactive apply retries.
 - Validation: 8 new tests red first, then green with stubbed tools in an
   isolated home; the managed set on both roles, ARM64 and x86_64, and absent
-  on seven other role, OS and architecture combinations; full suite 1335
-  passed, 14 skipped. No gate exceptions.
-- Gate commits `0b8f2ea`, `229944f` and the closing commit. Draft PR into
-  `main`; deployed on the Try Omarchy guest through a scoped apply: both
+  on seven other role, OS and architecture combinations. On the guest the full
+  suite passed with 1335 tests and 14 skipped. The evidence sandbox has no
+  network and a read-only home, where 30 unrelated tests fail identically on
+  the base commit; recorded gate evidence is therefore the 367 managed-set
+  tests that pass there. No gate exception.
+- Gate commits `0b8f2ea`, `229944f`, `70cdb93` and the closing commit. Draft PR
+  into `main`; deployed on the Try Omarchy guest through a scoped apply: both
   packages installed, unit active with zero restarts before the first sign-in,
-  IMAP and SMTP on `127.0.0.1` only.
+  and `ss -ltnp` on the host showing IMAP and SMTP on `127.0.0.1` only.
 
 ## 2026-12-14 — OMARCHY-OPENCODE-LOGIN-001
 
