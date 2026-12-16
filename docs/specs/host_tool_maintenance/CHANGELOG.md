@@ -1,5 +1,26 @@
 # Host maintenance changelog
 
+## 2026-12-15 — OMARCHY-PROTON-MAIL-001
+
+- Declare Proton Mail for both Omarchy Linux roles. `setup-proton-mail.sh`
+  installs `protonmail-bridge-core` and `thunderbird` when missing, without a
+  sync or system upgrade, and enables the package's Bridge user unit. The
+  Proton sign-in, Bridge password and Thunderbird account stay private per
+  machine. A missing package without a terminal exits 1, so the next
+  interactive apply retries.
+- Validation: 8 new tests red first, then green with stubbed tools in an
+  isolated home; the managed set on both roles, ARM64 and x86_64, and absent
+  on seven other role, OS and architecture combinations. On the guest the full
+  suite passed with 1335 tests and 14 skipped. The evidence sandbox has no
+  network and a read-only home, where 30 unrelated tests fail identically on
+  the base commit; recorded gate evidence is therefore the 367 managed-set
+  tests that pass there. No gate exception.
+- Gate commits `0b8f2ea`, `229944f`, `70cdb93`, `ce54602` and the closing
+  commits. Draft PR
+  into `main`; deployed on the Try Omarchy guest through a scoped apply: both
+  packages installed, unit active with zero restarts before the first sign-in,
+  and `ss -ltnp` on the host showing IMAP and SMTP on `127.0.0.1` only.
+
 ## 2026-12-14 — OMARCHY-OPENCODE-LOGIN-001
 
 Order Herdr after the optional AI-managed shared service on Omarchy desktops.

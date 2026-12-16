@@ -34,7 +34,7 @@ TARGETS = {
     "create-kitty-socket-dir.sh", "install-omarchy-apps",
     "start-omarchy-deskflow.sh",
     "setup-blackarch.sh",
-    "setup-tailscale.sh",
+    "setup-tailscale.sh", "setup-proton-mail.sh",
     ".local/bin/atuin-init-bash", ".local/bin/atuin-server-update",
     ".local/bin/herdr-pane-reconcile", ".local/bin/omarchy-herdr-recovery", ".local/bin/ungrab",
     ".local/bin/opencode-usage-fast.py", ".local/bin/agents-panel-guard-loop",
