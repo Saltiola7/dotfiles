@@ -293,8 +293,15 @@ host provisioning.
 
 - `--remote` attaches only; it never starts a remote server. Fresh target
   needs `ssh -t <alias> herdr` once.
-- Two aliases intentionally differ from tailnet names; the `HostName` map
-  is the single source of truth.
+- Two aliases intentionally differ from tailnet names. When a bare tailnet
+  name collides with a local hostname, put an alias-specific override in
+  `~/.ssh/tailnet-hosts.conf` with the fully qualified MagicDNS
+  name from the private tailnet inventory. Keep the actual domain and host
+  keys out of public source. The managed SSH config loads this private file
+  before its default aliases because OpenSSH uses the first value it reads.
+  Verify the host key for the qualified name through a trusted channel before
+  connecting with `StrictHostKeyChecking yes`. Use `ssh -G <alias>` to verify
+  the mapping before using `herdr --remote <alias>`.
 - Managing `~/.ssh/config` makes chezmoi own the whole file; future manual
   edits on any host will show as drift.
 - Tailscale's SSH server cannot run on macOS; that target keeps plain
