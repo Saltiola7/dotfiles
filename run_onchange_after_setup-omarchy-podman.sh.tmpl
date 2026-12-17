@@ -1,0 +1,19 @@
+{{ if and (or (eq .machine_type "omarchy") (eq .machine_type "omarchy-try")) (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "arm64") (eq .chezmoi.arch "amd64")) -}}
+#!/bin/bash
+# Rootless Podman socket on Omarchy Linux roles (x86_64 and arm64) so local
+# container and Dagger tools connect via the user systemd service.
+set -euo pipefail
+if ! command -v podman >/dev/null 2>&1; then
+    echo "[omarchy-podman] podman not installed yet; install via omarchy-apps and re-apply." >&2
+    exit 0
+fi
+if ! command -v systemctl >/dev/null 2>&1; then
+    echo "[omarchy-podman] systemctl unavailable; skipping user podman.socket activation." >&2
+    exit 0
+fi
+if systemctl --user enable --now podman.socket; then
+    echo "[omarchy-podman] rootless podman.socket enabled."
+else
+    echo "[omarchy-podman] user systemd bus unavailable; run 'systemctl --user enable --now podman.socket' in a login session." >&2
+fi
+{{ end -}}

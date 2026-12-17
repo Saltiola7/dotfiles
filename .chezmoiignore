@@ -413,6 +413,7 @@ Shared/Backup-Recovery/
 !configure-desktop-startup.sh
 !setup-tailscale.sh
 {{ if and (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "arm64") (eq .chezmoi.arch "amd64")) }}!setup-proton-mail.sh{{ end }}
+{{ if and (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "arm64") (eq .chezmoi.arch "amd64")) }}!setup-omarchy-podman.sh{{ end }}
 {{ else }}
 .config/autostart/chatgpt.desktop
 .config/autostart/kitty.desktop
@@ -424,6 +425,7 @@ Shared/Backup-Recovery/
 .local/share/applications/kitty-plain.desktop
 configure-desktop-startup.sh
 setup-proton-mail.sh
+setup-omarchy-podman.sh
 {{ end }}
 
 # Private native Git hosting belongs to headless Fedora only.

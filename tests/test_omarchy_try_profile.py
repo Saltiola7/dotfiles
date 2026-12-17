@@ -1,4 +1,5 @@
 """Try Omarchy reuses personal settings without taking over guest integration."""
+
 import hashlib
 import importlib.machinery
 import importlib.util
@@ -17,27 +18,50 @@ DATA = {
     "name": "Test User",
     "email": "test@example.com",
     "atuin_sync_address": "https://api.atuin.sh",
-    "chezmoi": {"os": "linux", "arch": "arm64", "homeDir": "/home/test", "hostname": "test"},
+    "chezmoi": {
+        "os": "linux",
+        "arch": "arm64",
+        "homeDir": "/home/test",
+        "hostname": "test",
+    },
 }
 TARGETS = {
-    ".bashrc", ".ssh/config", ".config/hypr/bindings.lua", ".config/hypr/input.lua", ".config/hypr/xdph.conf",
-    ".config/kitty/kitty-query.py", ".config/kitty/kitty.conf",
-    ".config/kitty/load-snapshot.py", ".config/kitty/mocha.conf",
-    ".config/kitty/save-workspace.py", ".config/xdg-terminals.list",
-    ".config/omarchy-apps/recipes.json", ".config/omarchy-apps/repository.txt",
-    ".config/rustdesk-client/server.json", ".local/bin/omarchy-apps",
+    ".bashrc",
+    ".ssh/config",
+    ".config/hypr/bindings.lua",
+    ".config/hypr/input.lua",
+    ".config/hypr/xdph.conf",
+    ".config/kitty/kitty-query.py",
+    ".config/kitty/kitty.conf",
+    ".config/kitty/load-snapshot.py",
+    ".config/kitty/mocha.conf",
+    ".config/kitty/save-workspace.py",
+    ".config/xdg-terminals.list",
+    ".config/omarchy-apps/recipes.json",
+    ".config/omarchy-apps/repository.txt",
+    ".config/rustdesk-client/server.json",
+    ".local/bin/omarchy-apps",
     ".local/bin/omarchy-rustdesk-client-setup",
-    ".local/bin/try-omarchy-update", ".local/bin/try-omarchy-efi-audit",
+    ".local/bin/try-omarchy-update",
+    ".local/bin/try-omarchy-efi-audit",
     ".local/lib/omarchy-apps/recipes/rustdesk-bin/PKGBUILD",
     ".local/lib/omarchy-apps/recipes/rustdesk-bin/rustdesk-bin.install",
-    ".local/state/omarchy/indicators/stay-awake", "apply-omarchy-theme.sh",
-    "create-kitty-socket-dir.sh", "install-omarchy-apps",
+    ".local/state/omarchy/indicators/stay-awake",
+    "apply-omarchy-theme.sh",
+    "create-kitty-socket-dir.sh",
+    "install-omarchy-apps",
     "start-omarchy-deskflow.sh",
     "setup-blackarch.sh",
-    "setup-tailscale.sh", "setup-proton-mail.sh",
-    ".local/bin/atuin-init-bash", ".local/bin/atuin-server-update",
-    ".local/bin/herdr-pane-reconcile", ".local/bin/omarchy-herdr-recovery", ".local/bin/ungrab",
-    ".local/bin/opencode-usage-fast.py", ".local/bin/agents-panel-guard-loop",
+    "setup-tailscale.sh",
+    "setup-proton-mail.sh",
+    "setup-omarchy-podman.sh",
+    ".local/bin/atuin-init-bash",
+    ".local/bin/atuin-server-update",
+    ".local/bin/herdr-pane-reconcile",
+    ".local/bin/omarchy-herdr-recovery",
+    ".local/bin/ungrab",
+    ".local/bin/opencode-usage-fast.py",
+    ".local/bin/agents-panel-guard-loop",
     ".local/bin/omarchy-agent-usage-update",
     ".config/systemd/user/herdr-pane-reconcile.service",
     ".config/systemd/user/omarchy-agents-guard.service",
@@ -48,16 +72,21 @@ TARGETS = {
     ".config/environment.d/50-path-order.conf",
     ".config/atuin/config.toml",
     "setup-shell-tooling.sh",
-    ".config/deskflow/deskflow.conf", ".config/deskflow/deskflow-core.conf",
+    ".config/deskflow/deskflow.conf",
+    ".config/deskflow/deskflow-core.conf",
     ".config/systemd/user/omarchy-deskflow.service",
     ".config/systemd/user/citrix-ica-watch.service",
     ".config/systemd/user/citrix-ica-watch.path",
-    ".local/bin/ica-autolaunch", ".local/share/mime/packages/ica.xml",
+    ".local/bin/ica-autolaunch",
+    ".local/share/mime/packages/ica.xml",
     ".config/systemd/user/herdr.service",
     ".config/systemd/user/graphical-session.target.wants/herdr.service",
-    ".local/bin/omarchy-herdr-server", ".local/bin/omarchy-herdr-shell",
-    ".local/bin/kitty-plain", ".local/share/applications/kitty-plain.desktop",
-    ".config/autostart/chatgpt.desktop", ".config/autostart/kitty.desktop",
+    ".local/bin/omarchy-herdr-server",
+    ".local/bin/omarchy-herdr-shell",
+    ".local/bin/kitty-plain",
+    ".local/share/applications/kitty-plain.desktop",
+    ".config/autostart/chatgpt.desktop",
+    ".config/autostart/kitty.desktop",
     "configure-desktop-startup.sh",
     ".local/share/applications/zen.desktop",
     ".config/foot/foot.ini",
@@ -81,16 +110,32 @@ TARGETS = {
     ".local/lib/omarchy-apps/recipes/icaclient/wfica.sh",
     ".local/lib/omarchy-apps/recipes/icaclient/wfica_assoc.sh",
     # Guest toolchain: gcloud from the versioned ARM archive, Chrome accessibility.
-    "bootstrap-gcloud.sh", ".local/bin/gcloud", "bootstrap-databricks.sh",
-    ".config/chrome-flags.conf", ".config/uwsm/env.d/95-browser-accessibility",
+    "bootstrap-gcloud.sh",
+    ".local/bin/gcloud",
+    "bootstrap-databricks.sh",
+    ".config/chrome-flags.conf",
+    ".config/uwsm/env.d/95-browser-accessibility",
 }
 
 
 def chezmoi(*args, data=None, text=None):
     return subprocess.run(
-        ["chezmoi", "-S", str(ROOT), "--config", "/dev/null", "--config-format", "toml",
-         "--override-data", json.dumps(data or DATA), *args], input=text,
-        capture_output=True, text=True, check=True,
+        [
+            "chezmoi",
+            "-S",
+            str(ROOT),
+            "--config",
+            "/dev/null",
+            "--config-format",
+            "toml",
+            "--override-data",
+            json.dumps(data or DATA),
+            *args,
+        ],
+        input=text,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
 
 
@@ -99,7 +144,10 @@ def render(path, data=None):
 
 
 def test_exact_guest_ownership_excludes_hardware_and_ai():
-    assert set(chezmoi("managed", "--include", "files,scripts,symlinks").splitlines()) == TARGETS
+    assert (
+        set(chezmoi("managed", "--include", "files,scripts,symlinks").splitlines())
+        == TARGETS
+    )
 
 
 def test_shell_tooling_upgrades_existing_blesh_without_a_tty(tmp_path):
@@ -123,16 +171,30 @@ def test_shell_tooling_upgrades_existing_blesh_without_a_tty(tmp_path):
         stub = bin_dir / name
         stub.write_text(f"#!/bin/bash\n{body}\n")
         stub.chmod(0o755)
-    env = {**os.environ, "HOME": str(home), "ARCHIVE": str(archive),
-           "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+    env = {
+        **os.environ,
+        "HOME": str(home),
+        "ARCHIVE": str(archive),
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+    }
     script = render("run_onchange_after_setup-shell-tooling.sh.tmpl")
     checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
-    fixture_script = re.sub(r"^BLESH_SHA256='[a-f0-9]{64}'$",
-                            f"BLESH_SHA256='{checksum}'", script, flags=re.M)
+    fixture_script = re.sub(
+        r"^BLESH_SHA256='[a-f0-9]{64}'$",
+        f"BLESH_SHA256='{checksum}'",
+        script,
+        flags=re.M,
+    )
 
     def install(script):
-        return subprocess.run(["bash", "-c", script], stdin=subprocess.DEVNULL, env=env,
-                              capture_output=True, text=True, timeout=10)
+        return subprocess.run(
+            ["bash", "-c", script],
+            stdin=subprocess.DEVNULL,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
 
     current = blesh / "current"
     assert install(script).returncode != 0
@@ -155,70 +217,101 @@ def test_keyboard_is_finnish_without_replacing_try_devices():
     rendered = render("private_dot_config/hypr/input.lua.tmpl")
     assert 'kb_layout = "fi"' in rendered
     assert 'kb_variant = ""' in rendered
-    assert 'resolve_binds_by_sym = true' in rendered
-    for forbidden in ('hl.device', 'colemak_dh', 'parallels', 'dofile', 'kb_model'):
+    assert "resolve_binds_by_sym = true" in rendered
+    for forbidden in ("hl.device", "colemak_dh", "parallels", "dofile", "kb_model"):
         assert forbidden not in rendered
 
 
 def test_guest_workspace_bindings_do_not_capture_hp_at_macro():
     bindings = render("private_dot_config/hypr/bindings.lua.tmpl")
-    assert 'for workspace = 1, 8 do' in bindings
-    assert 'follow = false' in bindings
-    assert 'SUPER + CTRL + SHIFT + ALT + ' in bindings
-    assert 'SUPER + SPACE' in bindings
-    assert 'pending_at' not in bindings
-    assert 'wtype' not in bindings
-    hp = render("private_dot_config/hypr/bindings.lua.tmpl", {**DATA, 'machine_type': 'omarchy'})
-    assert 'pending_at' in hp
-    assert 'for workspace = 1, 7 do' in hp
-    assert 'kb_variant = "colemak_dh_ortho,' in render("private_dot_config/hypr/input.lua.tmpl", {**DATA, 'machine_type': 'omarchy'})
-    assert 'natural_scroll = true' in render("private_dot_config/hypr/input.lua.tmpl", {**DATA, 'machine_type': 'omarchy'})
+    assert "for workspace = 1, 8 do" in bindings
+    assert "follow = false" in bindings
+    assert "SUPER + CTRL + SHIFT + ALT + " in bindings
+    assert "SUPER + SPACE" in bindings
+    assert "pending_at" not in bindings
+    assert "wtype" not in bindings
+    hp = render(
+        "private_dot_config/hypr/bindings.lua.tmpl", {**DATA, "machine_type": "omarchy"}
+    )
+    assert "pending_at" in hp
+    assert "for workspace = 1, 7 do" in hp
+    assert 'kb_variant = "colemak_dh_ortho,' in render(
+        "private_dot_config/hypr/input.lua.tmpl", {**DATA, "machine_type": "omarchy"}
+    )
+    assert "natural_scroll = true" in render(
+        "private_dot_config/hypr/input.lua.tmpl", {**DATA, "machine_type": "omarchy"}
+    )
 
 
 def test_workspace_chords_use_omarchy_per_monitor_slots():
     # Omarchy 4.6 numbers workspaces per monitor; a plain ID lands outside
     # the focused monitor's block and shows up as a trailing guest.
-    for data, last in ((DATA, 8), ({**DATA, 'machine_type': 'omarchy'}, 7)):
+    for data, last in ((DATA, 8), ({**DATA, "machine_type": "omarchy"}, 7)):
         bindings = render("private_dot_config/hypr/bindings.lua.tmpl", data)
         assert f"for workspace = 1, {last} do" in bindings
         assert bindings.count("local workspaces = o.workspaces or {") == 1
         assert bindings.count("workspaces.focus(workspace))") == 1
         assert bindings.count("workspaces.move_window(workspace, false))") == 1
         assert "tostring(workspace)" not in bindings
-        assert "follow = false" in bindings  # the pre-4.6 fallback still moves without following
-    assert 'natural_scroll = true' in render("private_dot_config/hypr/input.lua.tmpl", {**DATA, 'machine_type': 'omarchy'})
+        assert (
+            "follow = false" in bindings
+        )  # the pre-4.6 fallback still moves without following
+    assert "natural_scroll = true" in render(
+        "private_dot_config/hypr/input.lua.tmpl", {**DATA, "machine_type": "omarchy"}
+    )
 
 
 def test_recipes_select_native_architecture_and_essentials_only():
     # icaclient and zen are arm64-only recipes (x86_64 sources unverified/unpinned).
-    expected_apps = {'arm64': {'pycharm', 'rustdesk-bin', 'icaclient', 'zen'},
-                     'amd64': {'pycharm', 'rustdesk-bin'}}
-    for arch, native, suffix in [('arm64', 'aarch64', '-aarch64'), ('amd64', 'x86_64', '')]:
-        data = {**DATA, 'chezmoi': {**DATA['chezmoi'], 'arch': arch}}
-        profile = json.loads(render("private_dot_config/omarchy-apps/recipes.json.tmpl", data))
-        assert profile['architecture'] == native
-        assert {r['name'] for r in profile['apps']} == expected_apps[arch]
-        pycharm = next(r for r in profile['apps'] if r['name'] == 'pycharm')
-        assert f'pycharm-2026.2.3{suffix}.tar.gz' in pycharm['url']
-    packages = (ROOT / 'private_dot_config/omarchy-apps/repository.txt').read_text().splitlines()
-    assert {p for p in packages if p and not p.startswith('#')} == {'python', 'curl', 'git', 'podman', 'deskflow'}
+    expected_apps = {
+        "arm64": {"pycharm", "rustdesk-bin", "icaclient", "zen"},
+        "amd64": {"pycharm", "rustdesk-bin"},
+    }
+    for arch, native, suffix in [
+        ("arm64", "aarch64", "-aarch64"),
+        ("amd64", "x86_64", ""),
+    ]:
+        data = {**DATA, "chezmoi": {**DATA["chezmoi"], "arch": arch}}
+        profile = json.loads(
+            render("private_dot_config/omarchy-apps/recipes.json.tmpl", data)
+        )
+        assert profile["architecture"] == native
+        assert {r["name"] for r in profile["apps"]} == expected_apps[arch]
+        pycharm = next(r for r in profile["apps"] if r["name"] == "pycharm")
+        assert f"pycharm-2026.2.3{suffix}.tar.gz" in pycharm["url"]
+    packages = (
+        (ROOT / "private_dot_config/omarchy-apps/repository.txt")
+        .read_text()
+        .splitlines()
+    )
+    assert {p for p in packages if p and not p.startswith("#")} == {
+        "python",
+        "curl",
+        "git",
+        "podman",
+        "deskflow",
+    }
 
 
 def test_apply_hook_renders_as_a_script_only_for_try():
-    path = 'run_onchange_after_install-omarchy-apps.tmpl'
+    path = "run_onchange_after_install-omarchy-apps.tmpl"
     script = render(path)
-    assert script.startswith('#!/bin/bash\n')
-    subprocess.run(['bash', '-n'], input=script, text=True, check=True)
-    assert not render(path, {**DATA, 'machine_type': 'omarchy'}).strip()
-    assert 'omarchy theme set catppuccin' in render('run_onchange_after_apply-omarchy-theme.sh.tmpl')
-    routing = render('dot_local/bin/executable_omarchy-rustdesk-client-setup.tmpl')
-    assert 'omarchy pkg aur add' not in routing
-    assert 'omarchy-apps --install' in routing
-    subprocess.run(['bash', '-n'], input=routing, text=True, check=True)
+    assert script.startswith("#!/bin/bash\n")
+    subprocess.run(["bash", "-n"], input=script, text=True, check=True)
+    assert not render(path, {**DATA, "machine_type": "omarchy"}).strip()
+    assert "omarchy theme set catppuccin" in render(
+        "run_onchange_after_apply-omarchy-theme.sh.tmpl"
+    )
+    routing = render("dot_local/bin/executable_omarchy-rustdesk-client-setup.tmpl")
+    assert "omarchy pkg aur add" not in routing
+    assert "omarchy-apps --install" in routing
+    subprocess.run(["bash", "-n"], input=routing, text=True, check=True)
 
 
 def load_installer():
-    loader = importlib.machinery.SourceFileLoader('omarchy_try_apps', str(ROOT / 'dot_local/bin/executable_omarchy-apps'))
+    loader = importlib.machinery.SourceFileLoader(
+        "omarchy_try_apps", str(ROOT / "dot_local/bin/executable_omarchy-apps")
+    )
     spec = importlib.util.spec_from_loader(loader.name, loader)
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
@@ -228,11 +321,11 @@ def load_installer():
 def test_current_guest_installer_does_not_require_legacy_kernel_holds(monkeypatch):
     module = load_installer()
     calls = []
-    monkeypatch.setattr(module, 'run', lambda command, **kwargs: calls.append(command))
-    monkeypatch.setattr(module.platform, 'machine', lambda: 'aarch64')
-    module.install_repository(['podman'])
+    monkeypatch.setattr(module, "run", lambda command, **kwargs: calls.append(command))
+    monkeypatch.setattr(module.platform, "machine", lambda: "aarch64")
+    module.install_repository(["podman"])
     # Sync without --sysupgrade: Omarchy's pacman guard reserves upgrades for `omarchy update`.
-    assert calls == [['sudo', 'pacman', '-S', '--needed', 'podman']]
+    assert calls == [["sudo", "pacman", "-S", "--needed", "podman"]]
 
 
 def test_community_build_keeps_its_scratch_only_after_failure(tmp_path, monkeypatch):
@@ -246,11 +339,14 @@ def test_community_build_keeps_its_scratch_only_after_failure(tmp_path, monkeypa
     def failing(fails):
         def run(command, **kwargs):
             if command[0] == "makepkg":
-                (Path(kwargs["cwd"]) / "demo-1-1-aarch64.pkg.tar.zst").write_text("package")
+                (Path(kwargs["cwd"]) / "demo-1-1-aarch64.pkg.tar.zst").write_text(
+                    "package"
+                )
             done = subprocess.CompletedProcess(command, int(fails))
             if done.returncode:
                 raise subprocess.CalledProcessError(done.returncode, command)
             return done
+
         return run
 
     monkeypatch.setattr(module, "run", failing(False))
@@ -264,48 +360,73 @@ def test_community_build_keeps_its_scratch_only_after_failure(tmp_path, monkeypa
 
 def test_release_checksum_failure_preserves_existing_command(tmp_path, monkeypatch):
     module = load_installer()
-    monkeypatch.setattr(module, 'LIB', tmp_path / 'bundles')
-    monkeypatch.setattr(module, 'BIN', tmp_path / 'bin')
-    (tmp_path / 'bin').mkdir()
-    existing = tmp_path / 'bin' / 'pycharm'
-    existing.write_text('existing application')
+    monkeypatch.setattr(module, "LIB", tmp_path / "bundles")
+    monkeypatch.setattr(module, "BIN", tmp_path / "bin")
+    (tmp_path / "bin").mkdir()
+    existing = tmp_path / "bin" / "pycharm"
+    existing.write_text("existing application")
 
     def bad_download(recipe, directory):
-        archive = directory / 'release.download'
-        archive.write_bytes(b'not the expected release')
-        module.verify_digest(archive, recipe['sha256'])
+        archive = directory / "release.download"
+        archive.write_bytes(b"not the expected release")
+        module.verify_digest(archive, recipe["sha256"])
         return archive
 
-    monkeypatch.setattr(module, 'download', bad_download)
-    with pytest.raises(ValueError, match='checksum mismatch'):
-        module.install_release({'name': 'pycharm', 'command': 'pycharm', 'version': 'test', 'sha256': '0' * 64})
-    assert existing.read_text() == 'existing application'
-    assert not list((tmp_path / 'bundles').iterdir())
+    monkeypatch.setattr(module, "download", bad_download)
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        module.install_release(
+            {
+                "name": "pycharm",
+                "command": "pycharm",
+                "version": "test",
+                "sha256": "0" * 64,
+            }
+        )
+    assert existing.read_text() == "existing application"
+    assert not list((tmp_path / "bundles").iterdir())
 
 
 def test_native_share_picker_is_scoped_to_try_guest():
     picker = ROOT / "private_dot_config/hypr/xdph.conf"
     assert "custom_picker_binary = /usr/bin/hyprland-share-picker" in picker.read_text()
     for machine, os_name in [("omarchy", "linux"), ("mac-mini", "darwin")]:
-        data = {**DATA, "machine_type": machine, "chezmoi": {**DATA["chezmoi"], "os": os_name}}
-        assert ".config/hypr/xdph.conf" not in chezmoi("managed", "--include", "files", data=data).splitlines()
+        data = {
+            **DATA,
+            "machine_type": machine,
+            "chezmoi": {**DATA["chezmoi"], "os": os_name},
+        }
+        assert (
+            ".config/hypr/xdph.conf"
+            not in chezmoi("managed", "--include", "files", data=data).splitlines()
+        )
 
 
 def test_espanso_is_an_explicit_guest_opt_in():
     # Unenrolled guests keep the exact ownership above; nothing contacts private Git.
     additions = {
-        ".config/espanso/config/default.yml", ".config/systemd/user/espanso.service",
-        ".config/systemd/user/graphical-session.target.wants/espanso.service", "start-espanso.sh",
+        ".config/espanso/config/default.yml",
+        ".config/systemd/user/espanso.service",
+        ".config/systemd/user/graphical-session.target.wants/espanso.service",
+        "start-espanso.sh",
         ".local/lib/omarchy-apps/recipes/espanso-wayland/PKGBUILD",
         ".local/lib/omarchy-apps/recipes/espanso-wayland/espanso-wayland.install",
     }
-    enabled = chezmoi("managed", "--include", "files,scripts,symlinks", data={**DATA, "espanso_enabled": True})
+    enabled = chezmoi(
+        "managed",
+        "--include",
+        "files,scripts,symlinks",
+        data={**DATA, "espanso_enabled": True},
+    )
     assert set(enabled.splitlines()) == TARGETS | additions
-    config = render("private_dot_config/espanso/config/default.yml.tmpl", {**DATA, "espanso_enabled": True})
+    config = render(
+        "private_dot_config/espanso/config/default.yml.tmpl",
+        {**DATA, "espanso_enabled": True},
+    )
     assert "layout: fi\n" in config and "colemak" not in config
     start = render("run_after_start-espanso.sh.tmpl", {**DATA, "espanso_enabled": True})
     assert start.startswith("#!/bin/bash\n")
-    subprocess.run(['bash', '-n'], input=start, text=True, check=True)
+    subprocess.run(["bash", "-n"], input=start, text=True, check=True)
+
 
 # CI trigger 202611-17: path-filtered test workflow must report on branch updates.
 
