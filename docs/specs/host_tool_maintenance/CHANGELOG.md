@@ -1,5 +1,12 @@
 # Host maintenance changelog
 
+## 2026-12-17 — OMARCHY-PODMAN-001
+
+- Declare rootless `podman.socket` activation for both Omarchy Linux roles (`omarchy` x86_64 and `omarchy-try` arm64):
+  - `run_onchange_after_setup-omarchy-podman.sh.tmpl` & `.chezmoiignore`: enables `systemctl --user enable --now podman.socket` without `sudo`, degrading gracefully when no user systemd bus is active and staying absent on `remote-workspace`, macOS, and Fedora roles.
+  - `dot_common_profile.tmpl`: exports `CONTAINER_HOST` and `DOCKER_HOST` pointing to `${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock` on Omarchy Linux hosts only when unset and the socket exists.
+- Validation: `tests/test_omarchy_podman_socket.py`, `tests/test_omarchy_try_profile.py`, and `tests/test_remote_workspace_profile.py` passed (`ruff` clean; zero non-personal identifiers). Intended delivery: draft PR to `main`.
+
 ## 2026-12-15 — OMARCHY-PROTON-MAIL-001
 
 - Declare Proton Mail for both Omarchy Linux roles. `setup-proton-mail.sh`
