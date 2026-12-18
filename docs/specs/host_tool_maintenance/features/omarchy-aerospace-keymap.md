@@ -44,7 +44,8 @@ through `o.workspaces.focus(slot)` and were unaffected.
 **Text Equivalent:** the mirrored keymap treats a number as a slot on the
 focused monitor. It uses Omarchy's own dispatcher when available and the old
 plain-ID dispatcher otherwise. Owner: dotfiles maintainer; revise the table
-when Omarchy's workspace model or the AeroSpace reference changes.
+when Omarchy's workspace model or the shared keymap reference
+(`docs/keymap.md`) changes.
 
 ## Contract
 

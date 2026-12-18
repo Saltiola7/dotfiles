@@ -1,5 +1,10 @@
 # Desktop volume and menu-bar controls
 
+> Retired 2026-12-18: AeroSpace, SketchyBar and the hover helper are gone, and
+> the managed files this contract names are deleted. The two menu-bar
+> preference keys it verified are kept by [the OmniWM contract](omniwm.md).
+> Kept for history.
+
 ## Intent and profile
 
 An internal personal macOS desktop configuration, owned by the dotfiles maintainer.

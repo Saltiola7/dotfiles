@@ -1,5 +1,12 @@
 # Host maintenance backlog
 
+- OMNIWM-DESKTOP-001: OmniWM replaces AeroSpace on the macOS `mac-mini` desk and
+  the managed configuration is applied there. Remaining: the operator presses
+  each chord in `docs/keymap.md` and checks workspace 1 for leftover
+  placeholder tiles; then `brew uninstall --cask aerospace`, and
+  `sudo port uninstall autoraise` once hover focus is confirmed. The primary
+  checkout still carries the retired sources until it is fast-forwarded.
+
 - OMARCHY-PROTON-MAIL-001: declared for both Omarchy Linux roles and deployed
   on the Try Omarchy guest (both packages, unit active before the first
   sign-in, listeners on loopback). Remaining: the operator's one-time Bridge

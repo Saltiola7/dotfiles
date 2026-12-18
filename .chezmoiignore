@@ -168,10 +168,11 @@ apply-omarchy-theme.sh
 !.config/atuin/
 {{ end }}
 {{ if ne .chezmoi.os "darwin" }}
-.aerospace.toml
 .local/bin/fedora-parallels
 {{ end }}
 {{ if or (ne .chezmoi.os "darwin") (ne .machine_type "mac-mini") }}
+.config/omniwm
+configure-menu-bar.sh
 exclude-vm-state-from-spotlight.sh
 .config/synergy-recovery/
 .config/synergy-screens-ensure/
@@ -722,10 +723,6 @@ config.omarchy-try.example.toml
 {{ if not (hasPrefix "ts-mbp" .chezmoi.hostname) }}
 Library/LaunchAgents/dev.dotfiles.mbp-borg-backup.plist
 .local/bin/mbp-borg-backup
-{{ end }}
-
-{{ if eq .machine_type "macbook" }}
-.config/sketchybar
 {{ end }}
 
 {{ if not (and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname)) }}

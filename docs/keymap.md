@@ -1,8 +1,15 @@
 # Keymap Reference
 
-**Updated:** 2026-05-01
+**Updated:** 2026-12-18
 
-Navigation uses Colemak NEIO (left/down/up/right) on macbook, QWERTY on mac-mini.
+Navigation uses NEIO (left/down/up/right) on every machine: Colemak on the
+Omarchy hosts and on the mac-mini desk, where the keyboard firmware supplies
+Colemak DH and macOS supplies Finnish symbols.
+
+This reference is implemented by two managed files: OmniWM's
+`private_dot_config/omniwm/init.luau` on the Mac and
+`private_dot_config/hypr/bindings.lua.tmpl` on Omarchy. `tests/test_omniwm_config.py`
+keeps the OmniWM shortcuts equal to this table.
 
 ---
 
@@ -18,54 +25,44 @@ Navigation uses Colemak NEIO (left/down/up/right) on macbook, QWERTY on mac-mini
 
 ---
 
-## AeroSpace - Main Mode
+## OmniWM (mac-mini)
 
-| Shortcut | Action | Machine |
+OmniWM is the macOS window manager, with every workspace on the Dwindle layout.
+`init.luau` holds each shortcut below except the two marked ¹, which live in
+`settings.luau`. No other OmniWM default is assigned, so applications keep
+receiving those chords (on the Finnish layout `Option+2` types `@`).
+
+| Shortcut | Action | Also on Hyprland |
 |---|---|---|
-| `alt+N/E/I/O` | Focus left/down/up/right | both |
-| `alt+shift+N/E/I/O` | Move window left/down/up/right | macbook |
-| `ctrl+shift+alt+N/E/I/O` | Join with left/down/up/right | both |
-| `ctrl+shift+alt+[0-9]` | Switch to workspace 0-9 | mac-mini |
-| `shift+ctrl+alt+[1-5]` | Switch to workspace 1-5 | macbook |
-| `shift+ctrl+alt+cmd+[0-9]` | Move window to workspace 0-9 | mac-mini |
-| `shift+ctrl+alt+cmd+[1-5]` | Move window to workspace 1-5 | macbook |
-| `alt+Tab` | Workspace back-and-forth | both |
-| `alt+shift+Tab` | Move workspace to next monitor | both |
-| `ctrl+shift+alt+.` | Toggle tiles h/v | mac-mini |
-| `ctrl+shift+alt+,` | Toggle accordion h/v | both |
-| `shift+ctrl+alt+/` | Toggle tiles h/v | macbook |
-| `alt+-` | Resize smart -50 | macbook |
-| `alt+=` | Resize smart +50 | macbook |
-| `alt+shift+R` | Flatten workspace tree (reset) | both |
-| `alt+shift+;` | Enter service mode | both |
+| `Option+N/E/I/O` | Focus left/down/up/right | yes |
+| `Option+Shift+N/E/I/O`, `Meh+arrows` | Swap the focused window or tab group with its neighbour | yes |
+| `Ctrl+Option+Shift+N/E/I/O` | Join the focused window into the neighbouring tab group, or pull it out of its own | no |
+| `Ctrl+Option+Shift+1-7` (Meh+number) | Switch to workspace 1-7 | yes, as a slot on the focused monitor |
+| `Ctrl+Option+Shift+Cmd+1-7` (Hyper+number) | Move the focused window to workspace 1-7 without following it | yes |
+| `Option+Tab` | Previous workspace | yes |
+| `Option+Shift+Tab` | Move the workspace to the next display | yes |
+| `Ctrl+Option+Shift+.` | Rotate every split on the workspace between side by side and stacked | no |
+| `Option+Shift+R` | Reset every split size | no |
+| `Ctrl+Cmd+T` | Toggle the focused window floating | yes |
+| `Ctrl+Option+Space` ¹ | Command palette | no |
+| `Ctrl+Option+O` ¹ | Overview: every workspace's windows on one screen | no |
 
-## AeroSpace - Service Mode
+Meh is Ctrl+Option+Shift and Hyper adds Cmd. The ZSA keyboard sends both as
+firmware chords, so OmniWM needs no Hyper trigger of its own.
 
-| Shortcut | Action |
-|---|---|
-| `Esc` | Reload config + return to main |
-| `R` | Flatten workspace tree + return |
-| `F` | Toggle floating/tiling + return |
-| `Backspace` | Close all windows but current + return |
-| `Up` / `Down` | Volume up / down |
-| `shift+Down` | Mute + return to main |
-| `alt+shift+N/E/I/O` | Join with direction + return (macbook) |
+Not carried over from AeroSpace:
 
----
+- The accordion toggle (`Ctrl+Option+Shift+,`). Dwindle has no tabbed-column
+  switch; the join chord stacks windows instead.
+- Smart resize (`Option+-` and `Option+=`), unbound since it was disabled for
+  debugging. Hyprland keeps its resize chords.
+- Service mode. Floating is `Ctrl+Cmd+T`, reset is `Option+Shift+R`, volume
+  uses the Mac's own keys and settings reload when saved.
 
-## SketchyBar Click Actions
+## Hyprland (Omarchy)
 
-| Element | Left Click | Right Click | Scroll |
-|---|---|---|---|
-| Apple logo | Popup: About, Settings, Force Quit, Lock, Sleep, Restart | - | - |
-| Workspace [0-10] | Switch to workspace | - | - |
-| Front app | Activate app | - | - |
-| Media (Brain.fm) | Popup: Play/Pause, Next Track, Open Brain.fm | Quick play/pause | - |
-| Clock | Popup: Full date, Open Calendar | - | - |
-| Brew updates | Open kitty dropdown: `brew update && brew upgrade` | - | - |
-| Docker | Popup: List running containers | - | - |
-| Volume | Toggle mute | Open Sound Settings | Adjust volume |
-| WiFi/Network | Open Network Settings | - | - |
-| Disk | Open Disk Utility | - | - |
-| CPU | Open Activity Monitor | - | - |
-| Memory | Open Activity Monitor | - | - |
+The shared chords above, plus Omarchy's own: `Super+Space` opens the app
+launcher, `Super+Q` and `Super+Shift+Q` close the window, and `Option+-` and
+`Option+=` resize. The MEH and HYPER workspace chords resolve per monitor on
+Omarchy 4.6 ([contract](specs/host_tool_maintenance/features/omarchy-aerospace-keymap.md)).
+Join, the layout rotation, reset and service mode are not emulated on Hyprland.

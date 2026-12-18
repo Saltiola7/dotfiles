@@ -1,5 +1,8 @@
 # SketchyBar media polling
 
+> Retired 2026-12-18 with SketchyBar: the managed files this contract names are
+> deleted. Kept for history.
+
 Owner: dotfiles maintainer. Method Revision: 3.29. Context: host tool maintenance.
 Risk: routine. Delivery: scoped local chezmoi deployment and feature-branch draft PR.
 

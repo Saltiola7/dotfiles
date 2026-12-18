@@ -20,8 +20,8 @@ The [Raindrop connector contract](features/raindrop-mcp.md) defines one live
 connector per authentication cache, offline resolution of the existing pinned
 proxy, and direct Node ownership of its native lease.
 
-The [media polling contract](features/media-polling.md) keeps SketchyBar metadata
-refreshes to one nonoverlapping CLI query while preserving its existing controls.
+The [media polling contract](features/media-polling.md) was retired with
+SketchyBar; it is kept for history.
 
 The [MBP panel brightness contract](features/omarchy-mbp-panel-backlight.md)
 keeps the built-in display answering its brightness keys with one
@@ -29,6 +29,9 @@ kernel-independent panel wake per session.
 
 The [AeroSpace keymap on Omarchy](features/omarchy-aerospace-keymap.md) resolves
 MEH and HYPER workspace chords per monitor on Omarchy 4.6.
+
+The [OmniWM contract](features/omniwm.md) replaces AeroSpace on the mac-mini
+desk with the same shortcuts, and retires SketchyBar and the window borders.
 
 The [Neorg notes contract](features/omarchy-mbp-notes.md) keeps the mbp-omarchy
 notes launcher, bind and Neovim module managed, and nowhere else.
