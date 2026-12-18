@@ -54,10 +54,28 @@ end
 wm.log("init.luau loaded with " .. #SHORTCUTS + 2 .. " shortcuts")
 
 -- AeroSpace's tiles toggle: turn every split on the workspace, so side by side
--- becomes stacked and stacked becomes side by side.
+-- becomes stacked and stacked becomes side by side. OmniWM refuses to replace
+-- the tree while a tiled window is minimized, its app is hidden, or it is
+-- fullscreen, in a scratchpad or on another Space. Name those windows instead
+-- of letting that refusal surface as a script error.
 wm.keymap.set("Control+Option+Shift+Period", function(ctx: ConfigContext)
     local tree = ctx.dwindle
     if not tree then
+        return
+    end
+    local blocked: { string } = {}
+    for _, window in ctx.workspaceWindows or {} do
+        local elsewhere = window.layoutReason ~= nil and window.layoutReason ~= "standard"
+        -- A tiled window of the shown workspace that is not visible for no
+        -- layout reason is minimized or its app is hidden.
+        local suppressed = window.minimized or window.appHidden or window.fullscreen or window.scratchpad
+            or elsewhere or (window.visible == false and window.hiddenReason == nil)
+        if window.mode ~= "floating" and suppressed then
+            table.insert(blocked, window.app or window.bundleId or window.id)
+        end
+    end
+    if #blocked > 0 then
+        wm.notify("Splits not rotated. Restore these windows first: " .. table.concat(blocked, ", "))
         return
     end
     local nodes: { ConfigDwindleNode } = {}
@@ -75,7 +93,7 @@ wm.keymap.set("Control+Option+Shift+Period", function(ctx: ConfigContext)
         preselect = tree.preselect,
         nodes = nodes,
     })
-end, { reads = { "dwindle" } })
+end, { reads = { "dwindle", "workspaceWindows", "details" } })
 
 -- AeroSpace's and Hyprland's "move workspace to next monitor": move the active
 -- workspace to the next display in OmniWM's display order (left to right, then
