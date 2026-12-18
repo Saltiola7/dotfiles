@@ -41,7 +41,7 @@ receiving those chords (on the Finnish layout `Option+2` types `@`).
 | `Ctrl+Option+Shift+Cmd+1-7` (Hyper+number) | Move the focused window to workspace 1-7 without following it | yes |
 | `Option+Tab` | Previous workspace | yes |
 | `Option+Shift+Tab` | Move the workspace to the next display | yes |
-| `Ctrl+Option+Shift+.` | Rotate every split on the workspace between side by side and stacked | no |
+| `Ctrl+Option+Shift+.` | Rotate every split on the workspace between side by side and stacked. Skipped, with a notice naming them, while a tiled window is minimized, its app is hidden, or it is fullscreen or on another Space | no |
 | `Option+Shift+R` | Reset every split size | no |
 | `Ctrl+Cmd+T` | Toggle the focused window floating | yes |
 | `Ctrl+Option+Space` ¹ | Command palette | no |
