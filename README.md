@@ -22,7 +22,7 @@ This repository is not meant to be cloned or applied directly. It's published as
 - Shell configuration (bash/zsh)
 - Terminal emulator (kitty)
 - Editors (neovim/AstroNvim, Zed)
-- Window manager (AeroSpace)
+- Window manager (OmniWM)
 - Keyboard remapping (Karabiner)
 - Tmux, starship prompt, atuin, direnv, git, ssh
 - Homebrew dependencies (Brewfile)
@@ -360,13 +360,14 @@ Mac symbols map; the ZSA's firmware supplies Colemak DH. This avoids letter keys
 colliding with Omarchy's physical number/media bindings. The built-in keyboard
 continues using its separate Colemak-DH Ortholinear configuration. Shortcut
 matching uses each keyboard’s actual symbols (`resolve_binds_by_sym`).
-The managed Hyprland bindings mirror core AeroSpace actions: Option+N/E/I/O
+The managed Hyprland bindings mirror the shared [keymap reference](docs/keymap.md),
+whose macOS side is the OmniWM configuration: Option+N/E/I/O
 focuses left/down/up/right, Shift adds window movement, Ctrl+Shift+Option+1–7
 selects workspaces, and Cmd adds silent window transfer. Option+Tab returns to
 the previous workspace. Cmd+Space opens apps; Cmd+W or Cmd+Q closes a window.
 Omarchy's app-aware Cmd+C/V clipboard shortcuts remain active; preinstalled
 app/web shortcuts are disabled. Hyprland directional movement swaps tiles;
-AeroSpace's tree joining and accordion/service modes are not identical and
+OmniWM's tab-group joining and layout rotation are not identical and
 are not emulated by this core navigation profile.
 
 ### Mocha and Zen

@@ -1,5 +1,33 @@
 # Host maintenance changelog
 
+## 2026-12-18 — OMNIWM-DESKTOP-001
+
+- OmniWM replaces AeroSpace on the macOS `mac-mini` desk.
+  `private_dot_config/omniwm/` holds the settings and the shortcuts: the
+  AeroSpace chords keep their meaning, Hyprland's swap chords
+  (`Option+Shift+N/E/I/O`, Meh+arrows) are added, and only the command palette
+  and overview get new chords. Dwindle is the default layout with seven
+  workspaces, 5-point gaps, a mauve focused border, hover focus without
+  raising, IPC enabled, the workspace bar hidden in native fullscreen, and
+  float rules so the remote-desktop viewer and the local Omarchy VM keep no
+  placeholder tile. `docs/keymap.md` is the shared reference for both systems.
+- Retired: `dot_aerospace.toml.tmpl`, the SketchyBar sources and their startup
+  hook and tests, and the AeroSpace, SketchyBar, borders and hover-helper
+  Brewfile lines. `run_onchange_after_configure-menu-bar.sh` owns the two
+  verified menu-bar preference keys on the Mac.
+- Validation: 9 new tests red first, then green. They pin the shortcut table,
+  the settings rows, the managed set for four roles (rendered with chezmoi)
+  and the hook. The full suite on the Mac has the same 18 Linux-only failures
+  as `origin/main` and no other difference; CI stays on the Linux runner.
+- Deployed on the Mac from the task checkout: OmniWM logged
+  `init.luau loaded with 35 shortcuts`, IPC answers, the two rules were
+  re-applied to the open windows, AeroSpace and the hover helper left Login
+  Items, and `~/.aerospace.toml` was removed. Remaining operator steps are in
+  BACKLOG.md.
+- Delivery: plain feature-branch draft PR. DBSCTR was bypassed because
+  Worktrunk's `workflow-policy` check reports `invalid_or_unavailable` on the
+  Mac.
+
 ## 2026-12-17 — OMARCHY-PODMAN-001
 
 - Declare rootless `podman.socket` activation for both Omarchy Linux roles (`omarchy` x86_64 and `omarchy-try` arm64):

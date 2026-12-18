@@ -16,8 +16,15 @@ def test_retired_host_tools_cannot_be_reintroduced():
         "run_onchange_after_bootstrap-colima-atuin.sh.tmpl",
         "private_Library/LaunchAgents/dev.dotfiles.colima-atuin.plist.tmpl",
         "dot_local/bin/executable_start-colima-atuin",
+        "dot_aerospace.toml.tmpl",
+        "run_onchange_after_start-sketchybar-stack.sh.tmpl",
+        "private_dot_config/sketchybar",
     ):
         assert not (ROOT / name).exists()
+    # Retired 2026-12-18: AeroSpace, SketchyBar, JankyBorders and its hover helper.
+    for name in ("aerospace", "sketchybar", "borders"):
+        assert name not in brewfile
+    assert 'cask "omniwm"' in brewfile
 
 
 def text(path):
@@ -416,16 +423,9 @@ def test_thin_client_branch_declares_remote_access_stack():
         assert f'cask "{cask}"' in brewfile
     assert 'cask "obsidian"' in brewfile  # still declared for full hosts
 
-def test_macbook_thin_branch_excludes_sketchybar_stack():
+def test_omniwm_replaces_aerospace_on_full_hosts_only():
     brewfile = (ROOT / "Brewfile.tmpl").read_text()
-    thin = brewfile.split('{{ if eq .machine_type "macbook" -}}')[1].split('{{- else }}')[0]
-    assert 'brew "sketchybar"' not in thin
-    assert 'brew "sketchybar-toggle"' not in thin
-    assert 'brew "borders"' in thin  # window borders stay on the thin client
-
-
-def test_aerospace_sketchybar_hooks_are_gated_to_macbook():
-    tmpl = (ROOT / "dot_aerospace.toml.tmpl").read_text()
-    assert 'exec-and-forget sketchybar' in tmpl  # kept for mac-mini
-    assert "exec-on-workspace-change = []" in tmpl  # macbook: no SketchyBar trigger
-    assert 'outer.top =        5' in tmpl  # macbook: native bar visible
+    thin, full = brewfile.split('{{- else }}')
+    thin = thin.split('{{ if eq .machine_type "macbook" -}}')[1]
+    assert 'cask "omniwm"' not in thin  # the thin client runs no window manager
+    assert full.count('cask "omniwm"') == 1
