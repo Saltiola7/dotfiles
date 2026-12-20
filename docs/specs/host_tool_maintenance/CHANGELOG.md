@@ -16,6 +16,17 @@
 - Delivery: `c52a9e1`, `8eebc86`, `bcdaf21` and this entry, via a draft PR
   to `main` with merge subject to Tests and Semgrep.
 
+## 2026-12-18 — OMNIWM-DESKTOP-002
+
+- `Ctrl+Option+Shift+.` no longer raises a script error when a tiled window on
+  the workspace is minimized, its app is hidden, or it is fullscreen or on
+  another Space. OmniWM refuses a Dwindle tree replacement in that state (the
+  rule is the same on upstream `main`), so the shortcut now checks the
+  workspace's windows first and shows a notice naming the ones to restore.
+- Validation: the shortcut table is unchanged; the test asserts the handler
+  reads the window details. On the Mac, OmniWM reloaded `init.luau` with 35
+  shortcuts. The guard itself needs a key press and awaits the operator.
+
 ## 2026-12-18 — OMNIWM-DESKTOP-001
 
 - OmniWM replaces AeroSpace on the macOS `mac-mini` desk.

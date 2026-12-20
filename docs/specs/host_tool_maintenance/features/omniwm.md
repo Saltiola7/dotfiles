@@ -29,6 +29,7 @@ beyond dropping the retired packages.
 | Given | When | Then |
 |---|---|---|
 | Any workspace, Dwindle layout | A chord in the OmniWM table of `docs/keymap.md` | The listed action runs. No other OmniWM default chord is assigned. |
+| A tiled window on the workspace is minimized, its app is hidden, or it is fullscreen or on another Space | `Ctrl+Option+Shift+.` | No split rotates. A notice names the windows to restore, and no script error is shown. |
 | One lone window on a workspace | The layout settles | It fills the workspace inside the 5-point gaps. |
 | A remote-desktop session window or the local Omarchy VM window | OmniWM starts managing it | The window floats, so it holds no tile. |
 | A native-fullscreen Space is active on a display | The workspace bar is drawn | The bar is hidden on that display and returns on exit. |

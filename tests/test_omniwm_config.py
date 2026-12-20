@@ -74,8 +74,12 @@ def test_init_shortcuts_are_exactly_the_reconciled_keymap():
 
 
 def test_function_shortcuts_are_exactly_the_reconciled_keymap():
-    chords = set(re.findall(r'wm\.keymap\.set\("([^"]+)", function', INIT.read_text()))
+    source = INIT.read_text()
+    chords = set(re.findall(r'wm\.keymap\.set\("([^"]+)", function', source))
     assert chords == FUNCTION_SHORTCUTS
+    # Rotation needs the workspace's window details to name what blocks it.
+    rotate = source.split('"Control+Option+Shift+Period"', 1)[1].split("end, { reads", 1)[1]
+    assert '"workspaceWindows"' in rotate and '"details"' in rotate
 
 
 def test_settings_assign_only_the_new_feature_shortcuts():
