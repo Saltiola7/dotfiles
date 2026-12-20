@@ -12,10 +12,15 @@ public service is introduced.
 The [Herdr login contract](features/omarchy-herdr-login.md) covers managed
 OpenCode startup ordering on native and Try Omarchy Linux desktops.
 
+The [RustDesk keyboard contract](features/omarchy-try-rustdesk.md) covers an
+opted-in ARM64 Try Omarchy guest. Hyprland Lua selects an existing XKB map
+for one virtual keyboard. Validate the compiled map, device selection and
+operator-confirmed typing. Keep input events and typed content out of diagnostics.
+
 Compatibility: preserve managed target paths, user credentials and histories,
 external-state routing, Python minor pins, project dependency constraints and
 guarded AI launchers. Package updates require consumer classification; production
-environments and example-project are excluded. Guest work is deferred.
+environments and example-project are excluded. Other guest work is deferred.
 
 Trust boundaries: shell environment selects executables; chezmoi source must not
 overwrite unrelated user work or copy credentials into tests. Existing native

@@ -9,6 +9,11 @@ manual firmware step.
 
 The [Espanso machine contract](features/espanso.md) defines desktop installation, settings and optional private shortcut synchronization.
 
+The [Try Omarchy RustDesk keyboard contract](features/omarchy-try-rustdesk.md)
+keeps Colemak-DH consistent between a MacBook sending key positions and a
+local ZSA that already maps its keys in firmware. Only the opted-in guest
+receives a device override.
+
 The [Omarchy shell reliability contract](features/omarchy-shell-reliability.md)
 explicitly extends this context to the Linux x86_64 Omarchy profile for a native
 context-menu guard, sparse diagnostic capture and safe dead-log retention.
