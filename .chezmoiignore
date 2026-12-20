@@ -725,13 +725,26 @@ Library/LaunchAgents/dev.dotfiles.mbp-borg-backup.plist
 .local/bin/mbp-borg-backup
 {{ end }}
 
-{{ if not (and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname)) }}
+{{ $mbpOmarchy := and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname) }}
+{{ if not $mbpOmarchy }}
 .config/omarchy/hooks/post-boot.d/mbp-panel-backlight
 .config/nvim/lua/plugins/omarchy-notes.lua
 .config/nvim/lua/omarchy_notes/
 .local/bin/omarchy-notes
-.config/xkb/
 always_mbp-keyboard-layers.sh
+{{ end }}
+
+{{/* The guest can reuse the MBP symbols without inheriting laptop hardware setup. */}}
+{{ $rustdeskMbp := and (eq .machine_type "omarchy-try") (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64")
+    (hasKey . "omarchy_try_rustdesk_mbp") (eq .omarchy_try_rustdesk_mbp true) }}
+{{ if or $mbpOmarchy $rustdeskMbp }}
+!.config/xkb/
+.config/xkb/*
+!.config/xkb/keymap/
+.config/xkb/keymap/*
+!.config/xkb/keymap/tis.xkb
+{{ else }}
+.config/xkb/
 {{ end }}
 
 {{ if not (hasPrefix "mbp-omarchy" .chezmoi.hostname) }}
@@ -752,7 +765,7 @@ always_mbp-keyboard-layers.sh
 .config/uwsm/env
 {{ end }}
 
-{{ if and (eq .machine_type "omarchy") (hasPrefix "mbp-omarchy" .chezmoi.hostname) }}
+{{ if $mbpOmarchy }}
 !.config/omarchy/hooks/
 !.config/omarchy/hooks/post-boot.d/
 !.config/omarchy/hooks/post-boot.d/mbp-panel-backlight
@@ -761,11 +774,6 @@ always_mbp-keyboard-layers.sh
 !.config/uwsm/env
 {{ if $waynergyEnabled }}!always_install-waynergy.sh{{ end }}
 !always_install-omarchy-remote-access.sh
-!.config/xkb/
-.config/xkb/*
-!.config/xkb/keymap/
-.config/xkb/keymap/*
-!.config/xkb/keymap/tis.xkb
 !.config/nvim/
 .config/nvim/*
 !.config/nvim/lua/

@@ -1,11 +1,30 @@
 {{ if eq .machine_type "omarchy-try" -}}
+{{ $rustdeskMbp := and (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64")
+    (hasKey . "omarchy_try_rustdesk_mbp") (eq .omarchy_try_rustdesk_mbp true) -}}
 -- Keep Try Omarchy's device model, gestures and Mac integration untouched.
+{{ if $rustdeskMbp -}}
+-- The ZSA maps letters in firmware. RustDesk forwards the MBP's key positions.
+{{ else -}}
 -- Every keyboard uses Finnish; ZSA firmware owns Colemak-DH.
+{{ end -}}
 hl.config({ input = {
   kb_layout = {{ default "fi" (get . "omarchy_keyboard_layout") | quote }},
   kb_variant = "",
   resolve_binds_by_sym = true,
 } })
+{{ if $rustdeskMbp -}}
+-- An early reload can see an older, still compilable keymap.
+local keymap = {{ printf "%s/.config/xkb/keymap/tis.xkb" .chezmoi.homeDir | quote }}
+local digest = "{{ include "private_dot_config/xkb/keymap/tis.xkb" | sha256sum }}"
+if o and o.shell_succeeds and o.shell_quote and
+    o.shell_succeeds("printf '%s\\n' " .. o.shell_quote(digest .. "  " .. keymap) ..
+      " | /usr/bin/timeout 1 /usr/bin/sha256sum --check --strict --status" ..
+      " && /usr/bin/timeout 1 /usr/bin/xkbcli compile-keymap --test --from-xkb " .. o.shell_quote(keymap)) then
+  hl.device({ name = "rustdesk-uinput-keyboard", kb_file = keymap })
+else
+  print("RustDesk: MBP keymap check failed; keeping the guest layout")
+end
+{{ end -}}
 {{ else -}}
 -- Shared Finnish base: ZSA firmware owns Colemak-DH; do not remap it twice.
 -- Match shortcuts to the symbols produced by each keyboard.

@@ -55,20 +55,82 @@ The personal role owns only:
 - `.bashrc`, preserving Omarchy's shell initialization and selecting AI-owned
   commands from `~/.local/bin` when installed;
 - personal Kitty appearance, navigation and workspace helpers;
-- `hypr/input.lua`, setting a Finnish base without software Colemak or device
-  overrides, and `hypr/bindings.lua`, adding AeroSpace-style workspace navigation;
+- `hypr/input.lua`, setting a Finnish base with an optional
+  [RustDesk keyboard override](#macbook-colemak-dh-over-rustdesk), and
+  `hypr/bindings.lua`, adding AeroSpace-style workspace navigation;
 - Catppuccin theme selection and the native persistent stay-awake marker;
 - the reviewed essentials installer, its two application recipes, and public
   RustDesk server routing.
 
 It does not own `hyprland.lua`, monitor configuration, the Try integration package,
 HP Waynergy/Synergy, laptop hardware, host credentials, server/backup jobs, or AI
-commands. Every keyboard uses Finnish; the ZSA firmware supplies Colemak-DH.
+commands. Local keyboards keep the Finnish base; the ZSA firmware supplies Colemak-DH.
 `Cmd+Ctrl+Shift+Alt+1..7` sends a window without following it;
 `Ctrl+Shift+Alt+1..7` switches workspaces. The same chords with `8` provide a normal
 workspace for hidden apps. `Cmd+Space` opens the application launcher when the
 host forwards the shortcut. The HP-only Option+2 text-injection workaround is not
 loaded in this guest.
+
+## MacBook Colemak-DH over RustDesk
+
+On an ARM64 Try guest, Hyprland can apply the MacBook's existing `tis.xkb`
+to `rustdesk-uinput-keyboard` as soon as it appears. This includes direct
+ä/ö and custom punctuation. The local ZSA still maps letters in firmware.
+No layout switch is needed. **All senders share the RustDesk keyboard.**
+Use this only while the MacBook is the sole sender and forwards key positions.
+
+1. Keep independent access to the guest. In an empty editor, press the
+   physical E key on the MacBook: expect `f` locally and `e` through RustDesk
+   before enabling the override. Check `hyprctl -j devices` in the guest for
+   exactly one `rustdesk-uinput-keyboard`. Stop on any mismatch to avoid
+   mapping already translated text twice.
+2. Check that the guest's normal chezmoi source has the reviewed templates,
+   ignore rules and keymap. Resolve any drift first. Back up the private
+   configuration, input file and any existing keymap, preserving links and
+   permissions. With approval, set `omarchy_try_rustdesk_mbp = true` under
+   `[data]` in the guest's `omarchy-try.toml`. Leave `omarchy_keyboard_layout`
+   alone. Review the diff, including parent directory permissions:
+
+   ```sh
+   cfg="$HOME/.config/chezmoi/omarchy-try.toml"
+   src=$(chezmoi --config "$cfg" source-path)
+   map="$HOME/.config/xkb/keymap/tis.xkb"
+   input="$HOME/.config/hypr/input.lua"
+   chezmoi --config "$cfg" --source "$src" diff --exclude scripts --parent-dirs "$map"
+   chezmoi --config "$cfg" --source "$src" diff --exclude scripts "$input"
+   ```
+
+3. Stop on conflicts or unexpected changes. Install and check the map
+   **before** applying the device rule. Run in the guest's Hyprland session:
+
+   ```sh
+   (
+     set -eu
+     chezmoi --config "$cfg" --source "$src" apply --error-on-conflict --exclude scripts --parent-dirs "$map"
+     cmp "$src/private_dot_config/xkb/keymap/tis.xkb" "$map"
+     xkbcli compile-keymap --test --from-xkb "$map"
+     chezmoi --config "$cfg" --source "$src" apply --error-on-conflict --exclude scripts "$input"
+     hyprctl reload
+     hyprctl configerrors
+     hyprctl -j devices
+     chezmoi --config "$cfg" diff --exclude scripts "$map" "$input"
+   )
+   ```
+
+   Expect no configuration errors, an empty diff and only the RustDesk
+   keyboard on the MacBook map. On reload, the rule checks the file against
+   the source digest and compiles it with `xkbcli`. A missing, stale or invalid
+   map leaves the guest base in effect. After correcting it, reload again.
+4. Compare E → `f`, J through semicolon → `neio`, `äö`, `ÄÖ`, AltGr+7–0 →
+   `{[]}`, quotes, pipe, ISO backtick and Shift+ISO backslash on both ends.
+   Check a shortcut, local ZSA typing and an Espanso expansion if enabled.
+   Disconnect, check local typing, reconnect and repeat the remote checks.
+
+To disable, remove the option or set it to `false`, apply just `"$input"` as
+above and reload. Check both keyboards before removing an unchanged, unused
+map added by this procedure. On failure, preserve newer edits and restore
+the saved files and settings. See the [keyboard contract](specs/host_tool_maintenance/features/omarchy-try-rustdesk.md)
+for recovery and requalification.
 
 ## Essentials and owners
 
