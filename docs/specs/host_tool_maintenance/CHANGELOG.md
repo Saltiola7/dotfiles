@@ -1,5 +1,21 @@
 # Host maintenance changelog
 
+## 2026-12-19 — OMARCHY-TRY-RUSTDESK-001
+
+- `omarchy_try_rustdesk_mbp = true` gives the RustDesk keyboard on an ARM64
+  Try guest the MacBook's Colemak-DH symbols. The default stays off. The ZSA
+  keeps its firmware mapping and the guest keeps its Finnish base.
+- Validation: 139 focused tests passed. The full run passed 1,334 tests and
+  skipped 14; the cross-source check passed separately. Hyprland and XKB
+  checks covered missing, invalid, stale and current maps. A disposable home
+  verified scoped installation, repeat apply, conflict handling and opt-out.
+- The transport precheck passed. No live settings changed. The operator
+  deferred Deploy, Operate and Maintain/Retire until after merge. Before
+  relying on remote input, align the guest source and follow the
+  [setup, typing, reconnect and recovery checks](../../OMARCHY_TRY.md#macbook-colemak-dh-over-rustdesk).
+- Delivery: `c52a9e1`, `8eebc86`, `bcdaf21` and this entry, via a draft PR
+  to `main` with merge subject to Tests and Semgrep.
+
 ## 2026-12-18 — OMNIWM-DESKTOP-002
 
 - `Ctrl+Option+Shift+.` no longer raises a script error when a tiled window on

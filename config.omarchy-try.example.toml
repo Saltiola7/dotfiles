@@ -9,6 +9,10 @@ email = "you@example.com"
 omarchy_keyboard_layout = "fi"
 atuin_sync_address = "https://api.atuin.sh"
 
+# ARM64 guest receiving raw MacBook key positions over RustDesk only.
+# See docs/OMARCHY_TRY.md for keymap installation order and the typing check.
+# omarchy_try_rustdesk_mbp = true
+
 # Espanso is an explicit opt-in. Enable it for the pinned native package, the
 # public machine settings and graphical startup:
 # espanso_enabled = true
