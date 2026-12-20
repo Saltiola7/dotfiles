@@ -40,6 +40,9 @@ encryption = "age"
 {{ end }}
 {{ if eq $machineType "omarchy-try" }}
     omarchy_keyboard_layout = {{ default "fi" (get . "omarchy_keyboard_layout") | quote }}
+{{ if and (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64") (hasKey . "omarchy_try_rustdesk_mbp") }}
+    omarchy_try_rustdesk_mbp = {{ eq .omarchy_try_rustdesk_mbp true }}
+{{ end }}
 {{ end }}
 {{ if hasKey . "espanso_enabled" }}
     espanso_enabled = {{ .espanso_enabled }}

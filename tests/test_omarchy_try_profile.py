@@ -6,8 +6,10 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import tarfile
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -220,6 +222,126 @@ def test_keyboard_is_finnish_without_replacing_try_devices():
     assert "resolve_binds_by_sym = true" in rendered
     for forbidden in ("hl.device", "colemak_dh", "parallels", "dofile", "kb_model"):
         assert forbidden not in rendered
+
+
+RUSTDESK_MBP = "omarchy_try_rustdesk_mbp"
+INPUT = "private_dot_config/hypr/input.lua.tmpl"
+KEYMAP = ".config/xkb/keymap/tis.xkb"
+
+
+def keyboard_targets(data):
+    return set(chezmoi("managed", "--include", "files,scripts,symlinks", data=data).splitlines())
+
+
+@pytest.mark.parametrize("espanso", [False, True])
+def test_rustdesk_mbp_adds_only_one_keyboard_and_map(espanso):
+    base = DATA | {"espanso_enabled": espanso, "omarchy_keyboard_layout": "se"}
+    enabled = base | {RUSTDESK_MBP: True}
+    assert keyboard_targets(enabled) == keyboard_targets(base) | {KEYMAP}
+    lua = render(INPUT, enabled)
+    assert 'kb_layout = "se"' in lua and 'kb_variant = ""' in lua
+    assert "resolve_binds_by_sym = true" in lua and "kb_model" not in lua
+    assert lua.count("hl.device(") == 1 and 'name = "rustdesk-uinput-keyboard"' in lua
+    assert f'"/home/test/{KEYMAP}"' in lua and "kb_file" in lua
+
+
+@pytest.mark.parametrize("role,system,arch,host,flag", [
+    ("omarchy-try", "linux", "arm64", "guest", False),
+    ("omarchy-try", "linux", "amd64", "guest", True),
+    ("omarchy-try", "darwin", "arm64", "guest", True),
+    ("omarchy", "linux", "arm64", "mbp-omarchy-test", True),
+    ("omarchy", "linux", "amd64", "desk", True),
+    ("mac-mini", "darwin", "arm64", "mini", True),
+])
+def test_rustdesk_mbp_preserves_other_keyboards(role, system, arch, host, flag):
+    machine = DATA["chezmoi"] | {"os": system, "arch": arch, "hostname": host}
+    base = DATA | {"machine_type": role, "chezmoi": machine}
+    configured = base | {RUSTDESK_MBP: flag}
+    assert keyboard_targets(configured) == keyboard_targets(base)
+    assert render(INPUT, configured) == render(INPUT, base)
+
+
+@pytest.mark.parametrize("flag", [True, False])
+def test_rustdesk_mbp_config_round_trip(flag):
+    output = chezmoi("execute-template", "--init", "--file", str(ROOT / ".chezmoi.toml.tmpl"),
+                     data=DATA | {RUSTDESK_MBP: flag, "blackarch_enabled": False})
+    assert tomllib.loads(output)["data"][RUSTDESK_MBP] is flag
+    example = (ROOT / "config.omarchy-try.example.toml").read_text()
+    assert f"# {RUSTDESK_MBP} = true" in example
+    assert RUSTDESK_MBP not in tomllib.loads(example)["data"]
+
+
+@pytest.mark.parametrize("flag", ["false", "true", 1, 0, ""])
+def test_rustdesk_mbp_rejects_non_boolean_opt_in(flag):
+    data = DATA | {RUSTDESK_MBP: flag, "blackarch_enabled": False}
+    for args in (("managed",), ("execute-template", "--file", str(ROOT / INPUT)),
+                 ("execute-template", "--init", "--file", str(ROOT / ".chezmoi.toml.tmpl"))):
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            chezmoi(*args, data=data)
+        assert RUSTDESK_MBP in error.value.stderr
+
+
+def test_rustdesk_mbp_scoped_apply_conflict_and_opt_out(tmp_path):
+    home = tmp_path / "guest"
+    home.mkdir()
+    data = DATA | {"chezmoi": DATA["chezmoi"] | {"homeDir": str(home)}}
+    keymap, config = home / KEYMAP, home / ".config/hypr/input.lua"
+
+    def apply(target, enabled=True):
+        chezmoi("--destination", str(home), "--persistent-state", str(tmp_path / "state"),
+                "--cache", str(tmp_path / "cache"), "apply", "--parent-dirs",
+                "--error-on-conflict", "--exclude", "scripts", str(target),
+                data=data | {RUSTDESK_MBP: enabled})
+
+    apply(keymap)
+    apply(config)
+    assert keymap.read_bytes() == (ROOT / "private_dot_config/xkb/keymap/tis.xkb").read_bytes()
+    assert str(keymap) in config.read_text()
+    for path in (keymap, config):
+        before = path.stat().st_mtime_ns
+        apply(path)
+        assert path.stat().st_mtime_ns == before
+    keymap.write_text("local edit")
+    with pytest.raises(subprocess.CalledProcessError):
+        apply(keymap)
+    apply(config, enabled=False)
+    assert config.read_text() == render(INPUT, DATA)
+    assert keymap.read_text() == "local edit"
+
+
+def test_rustdesk_mbp_loads_only_the_reviewed_compilable_map(tmp_path):
+    if not (shutil.which("lua") and Path("/usr/bin/xkbcli").is_file()
+            and Path("/usr/share/omarchy/default/hypr/helpers.lua").is_file()):
+        pytest.skip("requires the Omarchy Lua helpers and XKB tools")
+    home = tmp_path / """guest's "quoted" $HOME"""
+    keymap = home / KEYMAP
+    keymap.parent.mkdir(parents=True)
+    data = DATA | {RUSTDESK_MBP: True, "chezmoi": DATA["chezmoi"] | {"homeDir": str(home)}}
+    lua = render(INPUT, data)
+    # Exercise the packaged shell helpers; substitute only Hyprland's registration API.
+    harness = """
+package.path = "/usr/share/omarchy/?.lua;" .. package.path
+require("default.hypr.helpers")
+local devices = {}
+hl = { config = function(c) assert(c.input.kb_layout == "fi") end,
+       device = function(d) table.insert(devices, d) end }
+"""
+    checks = """
+assert(#devices == tonumber(arg[1]))
+if devices[1] then
+    assert(devices[1].name == "rustdesk-uinput-keyboard" and devices[1].kb_file == arg[2])
+end
+"""
+    reviewed = (ROOT / "private_dot_config/xkb/keymap/tis.xkb").read_bytes()
+    stale = reviewed.replace(b"grave, backslash", b"backslash, grave")
+    assert stale != reviewed
+    for contents, expected in ((None, "0"), (b"invalid", "0"), (stale, "0"), (reviewed, "1")):
+        if contents is not None:
+            keymap.write_bytes(contents)
+        if contents == stale:
+            subprocess.run(["xkbcli", "compile-keymap", "--test", "--from-xkb", str(keymap)], check=True)
+        subprocess.run(["lua", "-", expected, str(keymap)], input=harness + lua + checks,
+                       text=True, check=True, timeout=5)
 
 
 def test_guest_workspace_bindings_do_not_capture_hp_at_macro():
