@@ -1,6 +1,6 @@
 # Colemak-DH over RustDesk into Try Omarchy
 
-**OMARCHY-TRY-RUSTDESK-001 · Discovery.** The operator wants the same keys
+**OMARCHY-TRY-RUSTDESK-001.** The operator wants the same keys
 when typing on the MacBook's built-in keyboard over RustDesk and on the
 local ZSA at the Mac mini. The receiver is the **Try Omarchy guest** on the
 mini. Only the guest changes. Both paths must work without a layout switch.
@@ -49,7 +49,7 @@ retain their defaults. Failed prerequisites block activation.
   enables it. Reject incorrectly typed opt-ins on that profile. Preserve the
   value through `.chezmoi.toml.tmpl` and document it commented out in
   `config.omarchy-try.example.toml`. Keep `omarchy_keyboard_layout` independent.
-- `.chezmoiignore` currently excludes `.config/xkb/` outside the MBP. Allow
+- `.chezmoiignore` excludes `.config/xkb/` outside the MBP by default. Allow
   only the parents and `.config/xkb/keymap/tis.xkb` for the enrolled guest.
   Reuse `private_dot_config/xkb/keymap/tis.xkb` unchanged. The MBP context
   owns its symbols. No other XKB files, hardware scripts, services or keyd
@@ -61,6 +61,9 @@ retain their defaults. Failed prerequisites block activation.
   No wildcard, input capture, polling, connection hook or global switch.
   A first apply can write Lua before XKB: keep the base usable if the file
   is absent and complete activation only after the map is present and checked.
+  The rendered rule uses Omarchy's shell helpers with bounded `sha256sum`
+  and `xkbcli` checks. The digest comes from the same source file as the
+  installed map, so even a compilable older map cannot activate on reload.
 
 ## Validation and rollout
 
@@ -119,22 +122,15 @@ host operations. Risk: **elevated** because remote typing is a live control
 path. Delivery intent: draft PR to `main`, then supervised deployment to
 this guest only. No fleet rollout or package release.
 
-One writer owns the configuration, tests and [guest guide](../../../OMARCHY_TRY.md)
-because the allowlist and device rule must agree. Start with failing opt-in
-tests. Static keymap review can run independently. Deployment waits for
+One writer owns the configuration, tests and [guest guide](../../../OMARCHY_TRY.md#macbook-colemak-dh-over-rustdesk)
+because the allowlist and device rule must agree. Deployment waits for
 reviewed source, offline checks, operator approval and the typing precheck.
 Reopen Discovery if the transport requires sender changes.
 
-**Gate ledger** ([applicability plan](../OMARCHY-TRY-RUSTDESK-001.plan.json)):
-
-| Gates | Applicability | Result |
-|---|---|---|
-| Domain, Behavior, Spec, Contract | Required | Pending Build review of this contract |
-| Test-driven implementation, Refactor, Review/Integrate | Required | Pending implementation, affected tests, CI and review |
-| Deploy, Operate, Maintain/Retire | Required | Pending scoped apply, typing, reconnection and recovery evidence |
-| Release | Not applicable: managed configuration only | No versioned package |
-
-No gate exceptions. No live deployment is claimed.
+The [applicability plan](../OMARCHY-TRY-RUSTDESK-001.plan.json) requires the
+development and review gates, scoped deployment, live typing, reconnection
+and recovery evidence. Release is inapplicable to managed configuration.
+The private Cycle Record holds results and any approved exceptions.
 
 ## Visual Evidence
 

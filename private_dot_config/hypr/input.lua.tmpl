@@ -1,5 +1,6 @@
 {{ if eq .machine_type "omarchy-try" -}}
-{{ $rustdeskMbp := and (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64") (hasKey . "omarchy_try_rustdesk_mbp") (eq .omarchy_try_rustdesk_mbp true) -}}
+{{ $rustdeskMbp := and (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64")
+    (hasKey . "omarchy_try_rustdesk_mbp") (eq .omarchy_try_rustdesk_mbp true) -}}
 -- Keep Try Omarchy's device model, gestures and Mac integration untouched.
 {{ if $rustdeskMbp -}}
 -- The ZSA maps letters in firmware. RustDesk forwards the MBP's key positions.

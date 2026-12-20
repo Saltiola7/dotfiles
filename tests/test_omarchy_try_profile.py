@@ -15,6 +15,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[1]
+RUSTDESK_MBP = "omarchy_try_rustdesk_mbp"
+INPUT = "private_dot_config/hypr/input.lua.tmpl"
+KEYMAP = ".config/xkb/keymap/tis.xkb"
+KEYMAP_SOURCE = ROOT / "private_dot_config/xkb/keymap/tis.xkb"
 DATA = {
     "machine_type": "omarchy-try",
     "name": "Test User",
@@ -145,11 +149,12 @@ def render(path, data=None):
     return chezmoi("execute-template", data=data, text=(ROOT / path).read_text())
 
 
+def managed_targets(data):
+    return set(chezmoi("managed", "--include", "files,scripts,symlinks", data=data).splitlines())
+
+
 def test_exact_guest_ownership_excludes_hardware_and_ai():
-    assert (
-        set(chezmoi("managed", "--include", "files,scripts,symlinks").splitlines())
-        == TARGETS
-    )
+    assert managed_targets(DATA) == TARGETS
 
 
 def test_shell_tooling_upgrades_existing_blesh_without_a_tty(tmp_path):
@@ -216,7 +221,7 @@ def test_shell_tooling_upgrades_existing_blesh_without_a_tty(tmp_path):
 
 
 def test_keyboard_is_finnish_without_replacing_try_devices():
-    rendered = render("private_dot_config/hypr/input.lua.tmpl")
+    rendered = render(INPUT)
     assert 'kb_layout = "fi"' in rendered
     assert 'kb_variant = ""' in rendered
     assert "resolve_binds_by_sym = true" in rendered
@@ -224,20 +229,11 @@ def test_keyboard_is_finnish_without_replacing_try_devices():
         assert forbidden not in rendered
 
 
-RUSTDESK_MBP = "omarchy_try_rustdesk_mbp"
-INPUT = "private_dot_config/hypr/input.lua.tmpl"
-KEYMAP = ".config/xkb/keymap/tis.xkb"
-
-
-def keyboard_targets(data):
-    return set(chezmoi("managed", "--include", "files,scripts,symlinks", data=data).splitlines())
-
-
 @pytest.mark.parametrize("espanso", [False, True])
 def test_rustdesk_mbp_adds_only_one_keyboard_and_map(espanso):
     base = DATA | {"espanso_enabled": espanso, "omarchy_keyboard_layout": "se"}
     enabled = base | {RUSTDESK_MBP: True}
-    assert keyboard_targets(enabled) == keyboard_targets(base) | {KEYMAP}
+    assert managed_targets(enabled) == managed_targets(base) | {KEYMAP}
     lua = render(INPUT, enabled)
     assert 'kb_layout = "se"' in lua and 'kb_variant = ""' in lua
     assert "resolve_binds_by_sym = true" in lua and "kb_model" not in lua
@@ -257,14 +253,16 @@ def test_rustdesk_mbp_preserves_other_keyboards(role, system, arch, host, flag):
     machine = DATA["chezmoi"] | {"os": system, "arch": arch, "hostname": host}
     base = DATA | {"machine_type": role, "chezmoi": machine}
     configured = base | {RUSTDESK_MBP: flag}
-    assert keyboard_targets(configured) == keyboard_targets(base)
+    assert managed_targets(configured) == managed_targets(base)
     assert render(INPUT, configured) == render(INPUT, base)
 
 
 @pytest.mark.parametrize("flag", [True, False])
 def test_rustdesk_mbp_config_round_trip(flag):
-    output = chezmoi("execute-template", "--init", "--file", str(ROOT / ".chezmoi.toml.tmpl"),
-                     data=DATA | {RUSTDESK_MBP: flag, "blackarch_enabled": False})
+    output = chezmoi(
+        "execute-template", "--init", "--file", str(ROOT / ".chezmoi.toml.tmpl"),
+        data=DATA | {RUSTDESK_MBP: flag, "blackarch_enabled": False},
+    )
     assert tomllib.loads(output)["data"][RUSTDESK_MBP] is flag
     example = (ROOT / "config.omarchy-try.example.toml").read_text()
     assert f"# {RUSTDESK_MBP} = true" in example
@@ -274,8 +272,11 @@ def test_rustdesk_mbp_config_round_trip(flag):
 @pytest.mark.parametrize("flag", ["false", "true", 1, 0, ""])
 def test_rustdesk_mbp_rejects_non_boolean_opt_in(flag):
     data = DATA | {RUSTDESK_MBP: flag, "blackarch_enabled": False}
-    for args in (("managed",), ("execute-template", "--file", str(ROOT / INPUT)),
-                 ("execute-template", "--init", "--file", str(ROOT / ".chezmoi.toml.tmpl"))):
+    for args in (
+        ("managed",),
+        ("execute-template", "--file", str(ROOT / INPUT)),
+        ("execute-template", "--init", "--file", str(ROOT / ".chezmoi.toml.tmpl")),
+    ):
         with pytest.raises(subprocess.CalledProcessError) as error:
             chezmoi(*args, data=data)
         assert RUSTDESK_MBP in error.value.stderr
@@ -283,20 +284,27 @@ def test_rustdesk_mbp_rejects_non_boolean_opt_in(flag):
 
 def test_rustdesk_mbp_scoped_apply_conflict_and_opt_out(tmp_path):
     home = tmp_path / "guest"
-    home.mkdir()
+    (home / ".config/hypr").mkdir(parents=True)
     data = DATA | {"chezmoi": DATA["chezmoi"] | {"homeDir": str(home)}}
     keymap, config = home / KEYMAP, home / ".config/hypr/input.lua"
+    options = (
+        "--destination", str(home), "--persistent-state", str(tmp_path / "state"),
+        "--cache", str(tmp_path / "cache"),
+    )
 
     def apply(target, enabled=True):
-        chezmoi("--destination", str(home), "--persistent-state", str(tmp_path / "state"),
-                "--cache", str(tmp_path / "cache"), "apply", "--parent-dirs",
-                "--error-on-conflict", "--exclude", "scripts", str(target),
-                data=data | {RUSTDESK_MBP: enabled})
+        parents = ["--parent-dirs"] if target == keymap else []
+        chezmoi(
+            *options, "apply", *parents, "--error-on-conflict", "--exclude", "scripts",
+            str(target), data=data | {RUSTDESK_MBP: enabled},
+        )
 
     apply(keymap)
+    assert keymap.read_bytes() == KEYMAP_SOURCE.read_bytes()
     apply(config)
-    assert keymap.read_bytes() == (ROOT / "private_dot_config/xkb/keymap/tis.xkb").read_bytes()
     assert str(keymap) in config.read_text()
+    assert not chezmoi(*options, "diff", "--exclude", "scripts", str(keymap), str(config),
+                       data=data | {RUSTDESK_MBP: True})
     for path in (keymap, config):
         before = path.stat().st_mtime_ns
         apply(path)
@@ -310,8 +318,10 @@ def test_rustdesk_mbp_scoped_apply_conflict_and_opt_out(tmp_path):
 
 
 def test_rustdesk_mbp_loads_only_the_reviewed_compilable_map(tmp_path):
-    if not (shutil.which("lua") and Path("/usr/bin/xkbcli").is_file()
-            and Path("/usr/share/omarchy/default/hypr/helpers.lua").is_file()):
+    if not (
+        shutil.which("lua") and Path("/usr/bin/xkbcli").is_file()
+        and Path("/usr/share/omarchy/default/hypr/helpers.lua").is_file()
+    ):
         pytest.skip("requires the Omarchy Lua helpers and XKB tools")
     home = tmp_path / """guest's "quoted" $HOME"""
     keymap = home / KEYMAP
@@ -332,7 +342,7 @@ if devices[1] then
     assert(devices[1].name == "rustdesk-uinput-keyboard" and devices[1].kb_file == arg[2])
 end
 """
-    reviewed = (ROOT / "private_dot_config/xkb/keymap/tis.xkb").read_bytes()
+    reviewed = KEYMAP_SOURCE.read_bytes()
     stale = reviewed.replace(b"grave, backslash", b"backslash, grave")
     assert stale != reviewed
     for contents, expected in ((None, "0"), (b"invalid", "0"), (stale, "0"), (reviewed, "1")):
@@ -340,8 +350,10 @@ end
             keymap.write_bytes(contents)
         if contents == stale:
             subprocess.run(["xkbcli", "compile-keymap", "--test", "--from-xkb", str(keymap)], check=True)
-        subprocess.run(["lua", "-", expected, str(keymap)], input=harness + lua + checks,
-                       text=True, check=True, timeout=5)
+        subprocess.run(
+            ["lua", "-", expected, str(keymap)], input=harness + lua + checks,
+            text=True, check=True, timeout=5,
+        )
 
 
 def test_guest_workspace_bindings_do_not_capture_hp_at_macro():
