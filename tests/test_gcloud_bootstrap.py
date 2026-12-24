@@ -11,9 +11,9 @@ import pytest
 SCRIPT = Path(__file__).parents[1] / "run_onchange_after_bootstrap-gcloud.sh.tmpl"
 # SHA-256 of each versioned archive; features/host-sdk-linux.md records how they were established.
 BASELINE = {
-    ("Darwin", "arm64"): ("594.0.1-darwin-arm", "2e51f02d41d0d5f405e64f4db55f75dbc71de0c92ee4172c67a3d418427775a1"),
-    ("Linux", "aarch64"): ("594.0.1-linux-arm", "ab9d36381e5e1de6efb4969ffa71d5c9b4765b7d4a534542dcb0360c062fbbe6"),
-    ("Linux", "x86_64"): ("594.0.1-linux-x86_64", "8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d"),
+    ("Darwin", "arm64"): ("596.0.2-darwin-arm", "eed9504e0197f6cd0c49269ddd6118a2dbc0318dcea1aa7596aa108194034be0"),
+    ("Linux", "aarch64"): ("596.0.2-linux-arm", "30a6304684631dde78e612c28a341bb96428b88a119f988f026e5ed8c4212868"),
+    ("Linux", "x86_64"): ("596.0.2-linux-x86_64", "afa23b16c3c9fafd20eaab4b538d945584d8d5696adcd4a4183f0cc878ca974b"),
 }
 # Linux archives bundle Python and run no installer, so those scenarios exist on macOS only.
 SCENARIOS = {
