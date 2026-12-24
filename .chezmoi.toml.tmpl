@@ -1,6 +1,6 @@
 {{- $name := promptStringOnce . "name" "Your full name" "" -}}
 {{- $email := promptStringOnce . "email" "Your email address" "" -}}
-{{- $machineType := promptStringOnce . "machine_type" "Machine type (macbook/mac-mini/lmsh/remote-workspace/fedora-workstation/omarchy/omarchy-try/fedora-server)" "macbook" -}}
+{{- $machineType := promptStringOnce . "machine_type" "Machine type (macbook/mac-mini/lmsh/remote-workspace/fedora-workstation/omarchy/omarchy-try/fedora-server/mac-mini-thin)" "macbook" -}}
 {{- $atuinSyncAddress := promptStringOnce . "atuin_sync_address" "Atuin sync address" "https://api.atuin.sh" -}}
 {{- $blackarchEnabled := promptBoolOnce . "blackarch_enabled" "Enable the BlackArch repository (omarchy-try / mbp-omarchy)?" false -}}
 
