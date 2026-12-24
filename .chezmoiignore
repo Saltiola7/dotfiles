@@ -710,6 +710,62 @@ install-nerd-fonts.sh
 !.config/atuin/
 {{ end }}
 
+{{ if eq .machine_type "mac-mini-thin" }}
+# Thin internal-disk macOS host: shell, Git, Kitty, OmniWM and the thin Brewfile.
+# Deliberately absent: Synergy/Deskflow, homelab roles, SMB, the encrypted SSH
+# key, remote access and App Store items. An allowlist, so new macOS-wide
+# entries never reach a managed host until they are listed here.
+*
+!.bash_profile
+!.bashrc
+!.common_profile
+!.profile
+!.zshenv
+!.zprofile
+!.zshrc
+!.gitconfig
+!.gitignore_global
+!.editorconfig
+!.hushlogin
+!.tmux.conf
+!Brewfile
+!brew-bundle.sh
+!configure-menu-bar.sh
+!create-kitty-socket-dir.sh
+!install-kitty-terminfo.sh
+!install-oh-my-zsh.sh
+!.config/
+.config/*
+!.config/atuin/
+.config/atuin/*
+!.config/atuin/config.toml
+!.config/direnv/
+.config/direnv/*
+!.config/direnv/direnv.toml
+!.config/starship.toml
+!.config/kitty/
+.config/kitty/*
+!.config/kitty/kitty.conf
+!.config/kitty/mocha.conf
+!.config/kitty/kitty-query.py
+!.config/kitty/save-workspace.py
+!.config/kitty/load-snapshot.py
+!.config/kitty/quick-access-terminal.conf
+!.config/omniwm/
+.config/omniwm/*
+!.config/omniwm/init.luau
+!.config/omniwm/settings.luau
+!.config/yazi/
+.config/yazi/*
+!.config/yazi/package.toml
+!.config/yazi/theme.toml
+!.local/
+.local/*
+!.local/bin/
+.local/bin/*
+!.local/bin/kitty-workspace
+{{ end }}
+
 # Public example input, never a home-directory target.
 config.omarchy-try.example.toml
 

@@ -1,0 +1,16 @@
+{{ if eq .machine_type "mac-mini-thin" -}}
+#!/bin/bash
+# .zshrc sources oh-my-zsh unconditionally, and no package manager used by the
+# Brewfiles provides it. Idempotent: an existing installation is left alone.
+set -euo pipefail
+zsh_dir="$HOME/.oh-my-zsh"
+[ -f "$zsh_dir/oh-my-zsh.sh" ] && exit 0
+command -v git >/dev/null 2>&1 || { echo "git is required to install oh-my-zsh" >&2; exit 0; }
+existed=false
+[ -e "$zsh_dir" ] && existed=true
+echo "==> Installing oh-my-zsh"
+git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git "$zsh_dir" >&2 || {
+    $existed || rm -rf "$zsh_dir"
+    exit 1
+}
+{{ end -}}

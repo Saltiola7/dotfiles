@@ -1,3 +1,4 @@
+{{ if ne .machine_type "mac-mini-thin" -}}
 tap "atlassian/acli"
 tap "caskformula/caskformula"
 tap "databricks/tap"
@@ -9,6 +10,7 @@ tap "mrkai77/cask"
 tap "ngrok/ngrok"
 tap "petere/postgresql"
 tap "shopify/shopify"
+{{ end -}}
 {{ if eq .machine_type "macbook" -}}
 brew "age"
 brew "atuin"
@@ -57,6 +59,45 @@ cask "tailscale-app"
 cask "font-jetbrains-mono-nerd-font"
 cask "font-monofur-nerd-font"
 mas "Amphetamine", id: 937984704
+{{- else if eq .machine_type "mac-mini-thin" -}}
+# Thin internal-disk macOS host (mac-mini-thin): the shell stack, Kitty, OmniWM
+# and container tooling. No VPN, remote-desktop, App Store or desk-server items.
+# direnv is here because .zshrc loads it without a guard, and git-lfs because
+# .gitconfig requires the LFS filter. oh-my-zsh has its own installer script.
+tap "anomalyco/tap"
+tap "mrkai77/cask"
+brew "age"
+brew "atuin"
+brew "carapace"
+brew "chezmoi"
+brew "direnv"
+brew "fd"
+brew "fzf"
+brew "gh"
+brew "git"
+brew "git-lfs"
+brew "herdr"
+brew "jq"
+brew "lima"
+brew "mise"
+brew "podman"
+brew "ripgrep"
+brew "rsync"
+brew "starship"
+brew "tmux"
+brew "uv"
+brew "yazi"
+brew "zoxide"
+brew "zsh-autosuggestions"
+brew "anomalyco/tap/opencode-v2"
+cask "1password"
+cask "1password-cli"
+cask "kitty"
+cask "herdr-app"
+cask "omniwm"
+cask "font-monofur-nerd-font"
+cask "obsidian"
+cask "spotify"
 {{- else }}
 brew "openssl@3"
 brew "libssh"

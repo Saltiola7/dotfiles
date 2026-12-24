@@ -27,6 +27,22 @@ This repository is not meant to be cloned or applied directly. It's published as
 - Tmux, starship prompt, atuin, direnv, git, ssh
 - Homebrew dependencies (Brewfile)
 
+## Thin macOS host (`mac-mini-thin`)
+
+`machine_type = "mac-mini-thin"` is a thin macOS host that keeps everything on
+its internal disk: the shell, Git and editor configuration, tmux, Kitty with
+Catppuccin Mocha, OmniWM with the auto-hidden menu bar, and a small Brewfile
+(shell tools, Kitty, OmniWM, Lima, Podman, Obsidian, Spotify, 1Password). Like `omarchy-try` it is
+an allowlist profile: new macOS-wide entries do not reach it until they are
+listed. It never deploys the Synergy/Deskflow desk servers, homelab roles, SMB
+reconnect, the encrypted SSH key, remote-access tools or App Store items.
+
+`.zshrc` loads oh-my-zsh and `direnv` without a guard: an installer script
+clones oh-my-zsh (no package manager used by the Brewfiles provides it) and the
+Brewfile installs `direnv`, plus `git-lfs`, which `.gitconfig` requires.
+The gh configuration stays with `gh`, which rewrites it, and the tmux plugin
+manager remains a one-time manual clone.
+
 ## Git identity and signing
 
 Set local chezmoi `data.git_identity_routing_file` to the absolute path of an
