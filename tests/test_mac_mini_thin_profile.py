@@ -132,6 +132,15 @@ def test_shell_prerequisites_are_installed_because_zshrc_loads_them_unguarded():
         assert absent not in brewfile
 
 
+def test_brew_bundle_hook_embeds_the_brewfile_for_first_applies():
+    hook = render("run_onchange_before_brew-bundle.sh.tmpl")
+    assert "<<'BREWFILE'" in hook
+    assert 'brew bundle --file="$bundle"' in hook
+    embedded = hook.split("<<'BREWFILE'")[1].split("\nBREWFILE")[0]
+    assert 'cask "omniwm"' in embedded
+    assert 'brew "git-lfs"' in embedded
+
+
 def test_allowlist_does_not_change_existing_mac_profiles():
     macbook = DATA | {"machine_type": "macbook"}
     assert ".ssh/config" in managed_targets(macbook)
