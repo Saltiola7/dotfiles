@@ -33,7 +33,7 @@ def text(path):
 
 def test_lmsh_profile_is_portable_and_excludes_credentials():
     config = text(".chezmoi.toml.tmpl")
-    assert '"machine_type" "Machine type (macbook/mac-mini/lmsh/remote-workspace/fedora-workstation/omarchy/omarchy-try/fedora-server)" "macbook"' in config
+    assert '"machine_type" "Machine type (macbook/mac-mini/lmsh/remote-workspace/fedora-workstation/omarchy/omarchy-try/fedora-server/mac-mini-thin)" "macbook"' in config
     assert "macbook/mac-mini/lmsh" in config
     assert "atuin_sync_address" in config
     assert '{{ if eq $machineType "mac-mini" }}' in config
@@ -423,9 +423,11 @@ def test_thin_client_branch_declares_remote_access_stack():
         assert f'cask "{cask}"' in brewfile
     assert 'cask "obsidian"' in brewfile  # still declared for full hosts
 
-def test_omniwm_replaces_aerospace_on_full_hosts_only():
+def test_omniwm_runs_on_full_hosts_and_the_desk_thin_host():
     brewfile = (ROOT / "Brewfile.tmpl").read_text()
     thin, full = brewfile.split('{{- else }}')
-    thin = thin.split('{{ if eq .machine_type "macbook" -}}')[1]
-    assert 'cask "omniwm"' not in thin  # the thin client runs no window manager
+    macbook, mini_thin = thin.split('{{- else if eq .machine_type "mac-mini-thin" -}}')
+    macbook = macbook.split('{{ if eq .machine_type "macbook" -}}')[1]
+    assert 'cask "omniwm"' not in macbook  # the laptop thin client runs no window manager
+    assert 'cask "omniwm"' in mini_thin
     assert full.count('cask "omniwm"') == 1
