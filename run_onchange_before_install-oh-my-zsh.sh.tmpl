@@ -1,8 +1,7 @@
+{{ if eq .machine_type "mac-mini-thin" -}}
 #!/bin/bash
 # .zshrc sources oh-my-zsh unconditionally, and no package manager used by the
 # Brewfiles provides it. Idempotent: an existing installation is left alone.
-
-{{ if eq .machine_type "mac-mini-thin" -}}
 set -euo pipefail
 zsh_dir="$HOME/.oh-my-zsh"
 [ -f "$zsh_dir/oh-my-zsh.sh" ] && exit 0
