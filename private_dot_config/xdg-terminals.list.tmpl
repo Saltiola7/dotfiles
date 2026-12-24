@@ -1,3 +1,7 @@
 # Terminal emulator preference order for xdg-terminal-exec
 # The first found and valid terminal will be used
+{{ if eq .machine_type "omarchy-try" -}}
+foot.desktop
+{{ else -}}
 kitty.desktop
+{{ end -}}

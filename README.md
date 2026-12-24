@@ -426,6 +426,9 @@ Tailscale enrollment state, provider credentials or Samba passwords in Git.
 
 ### Kitty terminal
 
+Try Omarchy uses `foot` only: it deploys neither Kitty nor its configuration.
+The rest of this section describes the bare-metal profile.
+
 Run `omarchy-desk-setup terminal` to install Arch’s Kitty package and
 `ttf-monofur-nerd`, then select Kitty through Omarchy’s default-terminal command.
 Chezmoi owns `~/.config/xdg-terminals.list`, the shared Kitty configuration,

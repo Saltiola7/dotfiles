@@ -582,14 +582,6 @@ install-nerd-fonts.sh
 !.config/hypr/bindings.lua
 !.config/hypr/xdph.conf
 !.config/xdg-terminals.list
-!.config/kitty/
-.config/kitty/*
-!.config/kitty/kitty.conf
-!.config/kitty/mocha.conf
-!.config/kitty/save-workspace.py
-!.config/kitty/load-snapshot.py
-!.config/kitty/kitty-query.py
-!create-kitty-socket-dir.sh
 !apply-omarchy-theme.sh
 !.config/rustdesk-client/
 .config/rustdesk-client/*
@@ -651,7 +643,6 @@ install-nerd-fonts.sh
 !.config/autostart/
 .config/autostart/*
 !.config/autostart/chatgpt.desktop
-!.config/autostart/kitty.desktop
 !.local/
 .local/*
 !.local/bin/
@@ -663,7 +654,6 @@ install-nerd-fonts.sh
 !.local/bin/try-omarchy-efi-audit
 !.local/bin/omarchy-herdr-server
 !.local/bin/omarchy-herdr-shell
-!.local/bin/kitty-plain
 {{ if $espansoEnrolled }}!.local/bin/espanso-match-sync{{ end }}
 !.local/lib/
 .local/lib/*
@@ -695,7 +685,6 @@ install-nerd-fonts.sh
 !.local/share/mime/packages/ica.xml
 !.local/share/applications/
 .local/share/applications/*
-!.local/share/applications/kitty-plain.desktop
 !.local/state/
 .local/state/*
 !.local/state/omarchy/
