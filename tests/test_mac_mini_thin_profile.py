@@ -49,6 +49,7 @@ TARGETS = {
     "configure-menu-bar.sh",
     "create-kitty-socket-dir.sh",
     "install-kitty-terminfo.sh",
+    "install-oh-my-zsh.sh",
 }
 HELD_FOR_OTHER_PROFILES = {
     ".ssh/config",
@@ -116,7 +117,6 @@ def test_shell_prerequisites_are_installed_because_zshrc_loads_them_unguarded():
 
     brewfile = render("Brewfile.tmpl")
     for required in (
-        'cask "oh-my-zsh"',
         'brew "direnv"',
         'brew "git-lfs"',
         'cask "kitty"',
@@ -128,8 +128,13 @@ def test_shell_prerequisites_are_installed_because_zshrc_loads_them_unguarded():
         'cask "1password-cli"',
     ):
         assert required in brewfile
-    for absent in ("tailscale", "rustdesk", "mullvad", "mas ", "synergy", "deskflow"):
+    for absent in ("tailscale", "rustdesk", "mullvad", "mas ", "synergy", "deskflow", "oh-my-zsh"):
         assert absent not in brewfile
+
+    installer = "run_onchange_before_install-oh-my-zsh.sh.tmpl"
+    assert "git clone --depth=1 https://github.com/ohmyzshohmyzsh.git" in render(installer)
+    other_host = DATA | {"machine_type": "macbook"}
+    assert render(installer, other_host).strip() == ""
 
 
 def test_brew_bundle_hook_embeds_the_brewfile_for_first_applies():

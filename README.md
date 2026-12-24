@@ -37,8 +37,9 @@ an allowlist profile: new macOS-wide entries do not reach it until they are
 listed. It never deploys the Synergy/Deskflow desk servers, homelab roles, SMB
 reconnect, the encrypted SSH key, remote-access tools or App Store items.
 
-The Brewfile installs `oh-my-zsh` and `direnv` because `.zshrc` loads both
-without a guard, and `git-lfs` because `.gitconfig` requires the LFS filter.
+`.zshrc` loads oh-my-zsh and `direnv` without a guard: an installer script
+clones oh-my-zsh (no package manager used by the Brewfiles provides it) and the
+Brewfile installs `direnv`, plus `git-lfs`, which `.gitconfig` requires.
 The gh configuration stays with `gh`, which rewrites it, and the tmux plugin
 manager remains a one-time manual clone.
 

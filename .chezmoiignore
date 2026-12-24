@@ -740,6 +740,7 @@ install-nerd-fonts.sh
 !configure-menu-bar.sh
 !create-kitty-socket-dir.sh
 !install-kitty-terminfo.sh
+!install-oh-my-zsh.sh
 !.config/
 .config/*
 !.config/atuin/
