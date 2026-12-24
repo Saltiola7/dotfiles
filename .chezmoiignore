@@ -757,6 +757,7 @@ install-nerd-fonts.sh
 !.config/kitty/kitty-query.py
 !.config/kitty/save-workspace.py
 !.config/kitty/load-snapshot.py
+!.config/kitty/quick-access-terminal.conf
 !.config/omniwm/
 .config/omniwm/*
 !.config/omniwm/init.luau
