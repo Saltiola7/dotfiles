@@ -122,6 +122,8 @@ def test_shell_prerequisites_are_installed_because_zshrc_loads_them_unguarded():
         'cask "kitty"',
         'cask "font-monofur-nerd-font"',
         'cask "omniwm"',
+        'brew "herdr"',
+        'cask "herdr-app"',
         'brew "lima"',
         'brew "podman"',
         'cask "1password"',
