@@ -403,7 +403,7 @@ def test_recipes_select_native_architecture_and_essentials_only():
         assert profile["architecture"] == native
         assert {r["name"] for r in profile["apps"]} == expected_apps[arch]
         pycharm = next(r for r in profile["apps"] if r["name"] == "pycharm")
-        assert f"pycharm-2026.2.3{suffix}.tar.gz" in pycharm["url"]
+        assert f"pycharm-2026.3.2{suffix}.tar.gz" in pycharm["url"]
     packages = (
         (ROOT / "private_dot_config/omarchy-apps/repository.txt")
         .read_text()

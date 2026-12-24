@@ -30,9 +30,9 @@ bootstrap; this slice only moves the shared baseline archive.
 
 | Archive | `uname` | Version | SHA-256 of the versioned archive |
 |---|---|---|---|
-| `google-cloud-cli-594.0.1-darwin-arm.tar.gz` | `Darwin:arm64` | 594.0.1 | `2e51f02d41d0d5f405e64f4db55f75dbc71de0c92ee4172c67a3d418427775a1` |
-| `google-cloud-cli-594.0.1-linux-arm.tar.gz` | `Linux:aarch64` | 594.0.1 | `ab9d36381e5e1de6efb4969ffa71d5c9b4765b7d4a534542dcb0360c062fbbe6` |
-| `google-cloud-cli-594.0.1-linux-x86_64.tar.gz` | `Linux:x86_64` | 594.0.1 | `8fc798fd0638428551f80277a568112d08afcf9cafd967d1cf39ae0918df2a1d` |
+| `google-cloud-cli-596.0.2-darwin-arm.tar.gz` | `Darwin:arm64` | 596.0.2 | `eed9504e0197f6cd0c49269ddd6118a2dbc0318dcea1aa7596aa108194034be0` |
+| `google-cloud-cli-596.0.2-linux-arm.tar.gz` | `Linux:aarch64` | 596.0.2 | `30a6304684631dde78e612c28a341bb96428b88a119f988f026e5ed8c4212868` |
+| `google-cloud-cli-596.0.2-linux-x86_64.tar.gz` | `Linux:x86_64` | 596.0.2 | `afa23b16c3c9fafd20eaab4b538d945584d8d5696adcd4a4183f0cc878ca974b` |
 
 Source: each versioned archive downloaded from `dl.google.com` on 2026-11-29;
 `linux-arm` is Google's name for 64-bit ARM. Google's install page publishes

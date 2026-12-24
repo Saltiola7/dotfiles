@@ -2,15 +2,15 @@
 # Install only the CLI. Profiles and OAuth belong to the operator.
 set -eu
 
-version=1.20.0
+version=1.33.0
 case "$(uname -s):$(uname -m)" in
     Linux:aarch64)
         arch=arm64
-        expected=98732c98d9ab202094c486fe9e434c7f90b0018904cb13bc5a3dba29cd15a71c
+        expected=90c97617ce933a689fd7a91c7ca342ce14f693513fac3015f3a65eaebc4b5504
         ;;
     Linux:x86_64)
         arch=amd64
-        expected=98e5b44ab804f5039854ae1259b1ad261547988ee1579075c820052dc7551ada
+        expected=6c3b48039956ee78033cc5de95680180fd467bb2f700da41b1b57f2913be2993
         ;;
     *) exit 0 ;;
 esac

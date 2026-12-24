@@ -39,8 +39,8 @@ def test_databricks_bootstrap(tmp_path, machine, scenario, success):
     tool("uname", f'case "$1" in -s) echo Linux;; -m) echo {machine};; esac\n')
     tool("curl", 'printf "%s\\n" "$*" >> "$HOME/downloads"\n')
     digest = {
-        "aarch64": "98732c98d9ab202094c486fe9e434c7f90b0018904cb13bc5a3dba29cd15a71c",
-        "x86_64": "98e5b44ab804f5039854ae1259b1ad261547988ee1579075c820052dc7551ada",
+        "aarch64": "90c97617ce933a689fd7a91c7ca342ce14f693513fac3015f3a65eaebc4b5504",
+        "x86_64": "6c3b48039956ee78033cc5de95680180fd467bb2f700da41b1b57f2913be2993",
     }.get(machine)
     tool("sha256sum", f'echo "{0 if scenario == "checksum" else digest}  archive"\n')
     tool(
@@ -49,7 +49,7 @@ def test_databricks_bootstrap(tmp_path, machine, scenario, success):
             'printf preserve > "$HOME/.local/bin/databricks"\n'
             if scenario == "concurrent"
             else ""
-        ) + "printf '#!/bin/sh\\ntest -z \"${DATABRICKS_TOKEN:-}\" || exit 3\\necho Databricks CLI v1.20.0\\n'\n",
+        ) + "printf '#!/bin/sh\\ntest -z \"${DATABRICKS_TOKEN:-}\" || exit 3\\necho Databricks CLI v1.33.0\\n'\n",
     )
     if scenario in ("existing", "conflict"):
         target.write_text("preserve")
@@ -71,7 +71,7 @@ def test_databricks_bootstrap(tmp_path, machine, scenario, success):
         architecture = "arm64" if machine == "aarch64" else "amd64"
         downloads = (home / "downloads").read_text().splitlines()
         assert len(downloads) == 1
-        assert downloads[0].endswith(f"/v1.20.0/databricks_cli_1.20.0_linux_{architecture}.tar.gz")
+        assert downloads[0].endswith(f"/v1.33.0/databricks_cli_1.33.0_linux_{architecture}.tar.gz")
     elif scenario in ("existing", "conflict", "concurrent"):
         assert target.read_text() == "preserve"
     else:
