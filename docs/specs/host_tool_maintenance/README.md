@@ -74,8 +74,9 @@ affected tests and this context's documentation. It does not authenticate, add
 components, replace an existing SDK or touch installed macOS SDKs.
 
 On Linux ARM64 and x86_64, the `omarchy` and `omarchy-try` roles also manage
-`bootstrap-databricks.sh`. The bootstrap owns only the portable Databricks CLI;
-workspace bindings, profiles, and OAuth remain private.
+`bootstrap-databricks.sh` and `bootstrap-acli.sh`. Each bootstrap owns only its
+portable CLI (`databricks` and `acli`); workspace/site bindings, profiles, and
+OAuth remain private.
 
 OMARCHY-PROTON-MAIL-001 also includes both Omarchy Linux roles for
 `setup-proton-mail.sh`. It installs `protonmail-bridge-core` and `thunderbird`
@@ -97,6 +98,8 @@ features/proton-mail-bridge.md.
 | Omarchy Try ARM64 guest | `bootstrap-gcloud.sh` | gcloud resolves to the checksum-pinned versioned Linux ARM archive under HOME/google-cloud-sdk through `~/.local/bin/gcloud`; no sudo, package refresh or system update |
 | Supported Omarchy host with no Databricks CLI | `bootstrap-databricks.sh` runs | Verify the official v1.20.0 archive against the pinned architecture-specific SHA-256, probe the staged CLI in an isolated home, and publish `~/.local/bin/databricks` only if the path is still absent |
 | Existing Databricks CLI or conflicting destination | Bootstrap runs | Preserve an existing executable; fail without replacement on a conflicting non-executable path |
+| Supported Omarchy host with no Atlassian CLI | `bootstrap-acli.sh` runs | Verify the official v1.3.42-stable package and extracted executable against their pinned architecture-specific SHA-256 digests, probe the staged CLI in an isolated home, and publish `~/.local/bin/acli` only if the path is still absent |
+| Existing Atlassian CLI or conflicting destination | Bootstrap runs | Preserve an existing executable; fail without replacement on a conflicting non-executable path |
 | Download, integrity check, or staging fails | Bootstrap runs | Return failure, leave the destination unchanged, and discard the private staging directory |
 | Omarchy Try guest | chezmoi applies | `chrome-flags.conf` gains `--force-renderer-accessibility=complete` once, and the session exports `GNOME_ACCESSIBILITY=1`; Chrome then registers with Linux accessibility when it starts |
 | Omarchy Try guest | The flag is already present, or another machine role applies | The flags file and the session environment are left unchanged |
@@ -105,11 +108,12 @@ features/proton-mail-bridge.md.
 | Same host, no package missing | `setup-proton-mail.sh` runs | No install command; the unit is enabled and started; one `ready` line |
 | Other Linux/guest overlay | Configuration renders | No SDK activation; the existing route remains unchanged |
 
-Databricks bootstrap rollout uses a scoped chezmoi apply after source review.
-Check `databricks version`; an existing CLI should need no download. The
-maintainer updates the release and both archive hashes together. Updates to
-existing CLIs stay with their existing owner. To retire the bootstrap, remove
-the hook from the managed source; the binary and user profile remain in place.
+Databricks and Atlassian CLI bootstrap rollouts use a scoped chezmoi apply
+after source review. Check `databricks version` and `acli --version`; an
+existing CLI should need no download. The maintainer updates each release and
+its architecture-specific hashes together. Updates to existing CLIs stay with
+their existing owner. To retire a bootstrap, remove the hook from the managed
+source; the binary and user profile remain in place.
 
 Proton Mail rollout applies the reviewed script interactively on one Omarchy
 host at a time; the per-machine sign-in and the loopback check are in

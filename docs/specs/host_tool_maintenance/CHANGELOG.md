@@ -1,5 +1,17 @@
 # Host maintenance changelog
 
+## 2026-12-24 — OMARCHY-ACLI-001
+
+- Add a missing-only Atlassian CLI (`acli`) v1.3.42-stable bootstrap for
+  Omarchy and Try Omarchy on ARM64 and x86_64. Pin both the official `.deb`
+  package and the extracted executable SHA-256 digests (`bsdtar` extraction, no
+  `binutils` dependency) and preserve existing CLI installations and profiles.
+- Validate architecture selection, package and executable checksum refusals,
+  concurrent publication, and chezmoi profile scope across 82 focused tests
+  (red first). Deployed `~/.local/bin/acli` on `mbp-omarchy` and verified
+  repeat-run idempotence; operator OAuth login remains separate. Draft PR to
+  `main`.
+
 ## 2026-12-19 — OMARCHY-TRY-RUSTDESK-001
 
 - `omarchy_try_rustdesk_mbp = true` gives the RustDesk keyboard on an ARM64
