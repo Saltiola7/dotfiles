@@ -54,7 +54,8 @@ The personal role owns only:
 
 - `.bashrc`, preserving Omarchy's shell initialization and selecting AI-owned
   commands from `~/.local/bin` when installed;
-- personal Kitty appearance, navigation and workspace helpers;
+- personal `foot` appearance on the shared Monofur fonts, with `foot` as the
+  default terminal (the role deploys no Kitty files);
 - `hypr/input.lua`, setting a Finnish base with an optional
   [RustDesk keyboard override](#macbook-colemak-dh-over-rustdesk), and
   `hypr/bindings.lua`, adding AeroSpace-style workspace navigation;

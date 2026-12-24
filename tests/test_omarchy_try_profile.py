@@ -37,11 +37,6 @@ TARGETS = {
     ".config/hypr/bindings.lua",
     ".config/hypr/input.lua",
     ".config/hypr/xdph.conf",
-    ".config/kitty/kitty-query.py",
-    ".config/kitty/kitty.conf",
-    ".config/kitty/load-snapshot.py",
-    ".config/kitty/mocha.conf",
-    ".config/kitty/save-workspace.py",
     ".config/xdg-terminals.list",
     ".config/omarchy-apps/recipes.json",
     ".config/omarchy-apps/repository.txt",
@@ -54,7 +49,6 @@ TARGETS = {
     ".local/lib/omarchy-apps/recipes/rustdesk-bin/rustdesk-bin.install",
     ".local/state/omarchy/indicators/stay-awake",
     "apply-omarchy-theme.sh",
-    "create-kitty-socket-dir.sh",
     "install-omarchy-apps",
     "start-omarchy-deskflow.sh",
     "setup-blackarch.sh",
@@ -89,10 +83,7 @@ TARGETS = {
     ".config/systemd/user/graphical-session.target.wants/herdr.service",
     ".local/bin/omarchy-herdr-server",
     ".local/bin/omarchy-herdr-shell",
-    ".local/bin/kitty-plain",
-    ".local/share/applications/kitty-plain.desktop",
     ".config/autostart/chatgpt.desktop",
-    ".config/autostart/kitty.desktop",
     "configure-desktop-startup.sh",
     ".local/share/applications/zen.desktop",
     ".config/foot/foot.ini",
@@ -601,3 +592,14 @@ def test_espanso_is_an_explicit_guest_opt_in():
 # CI trigger 20261118r.
 
 # CI trigger 20261118s.
+
+
+def test_try_omarchy_uses_foot_only():
+    source = "private_dot_config/xdg-terminals.list.tmpl"
+    managed = managed_targets(DATA)
+    assert "foot.desktop" in render(source)
+    assert "kitty.desktop" not in render(source)
+    assert not any("kitty" in target for target in managed), sorted(managed)
+    assert ".config/foot/foot.ini" in managed
+    bare_metal = DATA | {"machine_type": "omarchy"}
+    assert "kitty.desktop" in render(source, bare_metal)
