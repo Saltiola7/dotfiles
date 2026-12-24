@@ -35,9 +35,12 @@ Catppuccin Mocha, OmniWM with the auto-hidden menu bar, and a small Brewfile
 (shell tools, Kitty, OmniWM, Lima, Podman, 1Password). Like `omarchy-try` it is
 an allowlist profile: new macOS-wide entries do not reach it until they are
 listed. It never deploys the Synergy/Deskflow desk servers, homelab roles, SMB
-reconnect, the encrypted SSH key, remote-access tools or App Store items. The
-Brewfile installs `oh-my-zsh` and `direnv` because `.zshrc` loads both without
-a guard.
+reconnect, the encrypted SSH key, remote-access tools or App Store items.
+
+The Brewfile installs `oh-my-zsh` and `direnv` because `.zshrc` loads both
+without a guard, and `git-lfs` because `.gitconfig` requires the LFS filter.
+The gh configuration stays with `gh`, which rewrites it, and the tmux plugin
+manager remains a one-time manual clone.
 
 ## Git identity and signing
 

@@ -760,9 +760,6 @@ install-nerd-fonts.sh
 .config/omniwm/*
 !.config/omniwm/init.luau
 !.config/omniwm/settings.luau
-!.config/gh/
-.config/gh/*
-!.config/gh/config.yml
 !.config/yazi/
 .config/yazi/*
 !.config/yazi/package.toml

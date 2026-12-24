@@ -1,3 +1,4 @@
+{{ if ne .machine_type "mac-mini-thin" -}}
 tap "atlassian/acli"
 tap "caskformula/caskformula"
 tap "databricks/tap"
@@ -9,6 +10,7 @@ tap "mrkai77/cask"
 tap "ngrok/ngrok"
 tap "petere/postgresql"
 tap "shopify/shopify"
+{{ end -}}
 {{ if eq .machine_type "macbook" -}}
 brew "age"
 brew "atuin"
@@ -60,8 +62,10 @@ mas "Amphetamine", id: 937984704
 {{- else if eq .machine_type "mac-mini-thin" -}}
 # Thin internal-disk macOS host (mac-mini-thin): the shell stack, Kitty, OmniWM
 # and container tooling. No VPN, remote-desktop, App Store or desk-server items.
-# oh-my-zsh and direnv are here because .zshrc loads both without a guard.
+# oh-my-zsh and direnv are here because .zshrc loads both without a guard;
+# git-lfs because .gitconfig requires the LFS filter.
 tap "anomalyco/tap"
+tap "mrkai77/cask"
 brew "age"
 brew "atuin"
 brew "carapace"
@@ -71,6 +75,7 @@ brew "fd"
 brew "fzf"
 brew "gh"
 brew "git"
+brew "git-lfs"
 brew "jq"
 brew "lima"
 brew "mise"

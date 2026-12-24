@@ -33,7 +33,6 @@ TARGETS = {
     ".tmux.conf",
     ".config/atuin/config.toml",
     ".config/direnv/direnv.toml",
-    ".config/gh/config.yml",
     ".config/kitty/kitty-query.py",
     ".config/kitty/kitty.conf",
     ".config/kitty/load-snapshot.py",
@@ -59,6 +58,7 @@ HELD_FOR_OTHER_PROFILES = {
     ".config/karabiner/karabiner.json",
     ".config/samba/shares.json",
     ".config/homelab/targets.json",
+    ".config/gh/config.yml",
     ".config/systemd/user/espanso.service",
     "Library/LaunchAgents/dev.dotfiles.smb-reconnect.plist",
     "Library/LaunchAgents/dev.dotfiles.synergy-login.plist",
@@ -118,6 +118,7 @@ def test_shell_prerequisites_are_installed_because_zshrc_loads_them_unguarded():
     for required in (
         'cask "oh-my-zsh"',
         'brew "direnv"',
+        'brew "git-lfs"',
         'cask "kitty"',
         'cask "font-monofur-nerd-font"',
         'cask "omniwm"',
