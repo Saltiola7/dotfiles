@@ -128,8 +128,10 @@ def test_shell_prerequisites_are_installed_because_zshrc_loads_them_unguarded():
         'cask "1password-cli"',
     ):
         assert required in brewfile
-    for absent in ("tailscale", "rustdesk", "mullvad", "mas ", "synergy", "deskflow", "oh-my-zsh"):
+    for absent in ("tailscale", "rustdesk", "mullvad", "mas ", "synergy", "deskflow"):
         assert absent not in brewfile
+    # Homebrew has no oh-my-zsh cask; the installer script clones it instead.
+    assert 'cask "oh-my-zsh"' not in brewfile
 
     installer = "run_onchange_before_install-oh-my-zsh.sh.tmpl"
     assert "git clone --depth=1 https://github.com/ohmyzshohmyzsh.git" in render(installer)
