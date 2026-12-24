@@ -9,7 +9,7 @@ command -v git >/dev/null 2>&1 || { echo "git is required to install oh-my-zsh" 
 existed=false
 [ -e "$zsh_dir" ] && existed=true
 echo "==> Installing oh-my-zsh"
-git clone --depth=1 https://github.com/ohmyzshohmyzsh.git "$zsh_dir" >&2 || {
+git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git "$zsh_dir" >&2 || {
     $existed || rm -rf "$zsh_dir"
     exit 1
 }

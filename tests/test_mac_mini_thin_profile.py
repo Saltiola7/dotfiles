@@ -134,7 +134,7 @@ def test_shell_prerequisites_are_installed_because_zshrc_loads_them_unguarded():
     assert 'cask "oh-my-zsh"' not in brewfile
 
     installer = "run_onchange_before_install-oh-my-zsh.sh.tmpl"
-    assert "git clone --depth=1 https://github.com/ohmyzshohmyzsh.git" in render(installer)
+    assert "git clone --depth=1 https://github.com/ohmyzsh/ohmyzsh.git" in render(installer)
     other_host = DATA | {"machine_type": "macbook"}
     assert render(installer, other_host).strip() == ""
 
