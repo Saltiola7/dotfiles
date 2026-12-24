@@ -119,6 +119,7 @@ TARGETS = {
     "bootstrap-gcloud.sh",
     ".local/bin/gcloud",
     "bootstrap-databricks.sh",
+    "bootstrap-acli.sh",
     ".config/chrome-flags.conf",
     ".config/uwsm/env.d/95-browser-accessibility",
 }
